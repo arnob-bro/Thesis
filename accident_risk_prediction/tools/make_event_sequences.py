@@ -11,9 +11,12 @@ bins in config.yaml change.
 
 Labels (motorcycle profile, see ``event_labeling`` in config.yaml):
 
-    TTE in [0, 1.5)   -> 3 high        TTE in [3, 4.5) -> 1 slight
-    TTE in [1.5, 3)   -> 2 moderate    TTE in [4.5, 6) -> skipped (ambiguous)
-    TTE >= 6 or no upcoming event -> 0 safe
+    TTE in [0, 1.5)   -> 2 danger      TTE in [4.5, 6) -> skipped (ambiguous)
+    TTE in [1.5, 4.5) -> 1 caution     TTE >= 6 or no upcoming event -> 0 safe
+
+Class names and indices come from the order of ``event_labeling.bins``
+(least to most urgent). The 4-class setup used until 2026-12-10
+(slight / moderate / high) is kept in configs/config_4class.yaml.
 
 Split and fold are assigned per VIDEO, so a ride never leaks across sets.
 
@@ -35,7 +38,7 @@ import cv2
 
 from utils.config import load_config
 from utils.events import assign_split, find_videos, fmt_time, load_events
-from utils.windows import RISK_NAMES, assign_folds, plan_windows
+from utils.windows import assign_folds, plan_windows, risk_names
 
 FIELDS = ["sequence_id", "video_id", "source_file", "split", "fold", "start", "end",
           "risk_level", "tte", "event_type", "event_time", "t_end"]
@@ -68,6 +71,10 @@ def main() -> None:
     args = parse_args()
     cfg = load_config(args.config)
     lab = cfg.event_labeling
+    names = risk_names(lab)
+    if len(names) != int(cfg.heads.num_classes):
+        raise SystemExit(f"event_labeling.bins gives {len(names)} classes {names} but heads.num_classes = "
+                         f"{cfg.heads.num_classes}; make them match.")
     data = load_events(args.events or lab.events_file)
     manifest = Path(args.manifest or cfg.paths.manifest)
     fps = float(cfg.frame_extraction.frame_rate)
@@ -98,7 +105,7 @@ def main() -> None:
         c = Counter(w.risk for w in windows)
         evs = ", ".join(fmt_time(ev["time_s"]) for ev in e.get("events", [])) or "none"
         print(f"{vid:<38} fold {folds[vid]} {split:<5} events[{evs}]  "
-              + " ".join(f"{RISK_NAMES[k]}={c.get(k, 0)}" for k in range(4)))
+              + " ".join(f"{names[k]}={c.get(k, 0)}" for k in range(len(names))))
         counts[split].update(c)
         fold_counts[folds[vid]].update(c)
         n_videos[split] += 1
@@ -113,16 +120,16 @@ def main() -> None:
                 "t_end": round(w.t_end, 3),
             })
 
-    head = " ".join(f"{RISK_NAMES[k]:>9}" for k in range(4)) + f" {'total':>7}"
+    head = " ".join(f"{names[k]:>9}" for k in range(len(names))) + f" {'total':>7}"
     print(f"\n{'fold':<6} {head}")
     for f in sorted(fold_counts):
         c = fold_counts[f]
-        print(f"{f:<6} " + " ".join(f"{c.get(k, 0):>9}" for k in range(4)) + f" {sum(c.values()):>7}")
+        print(f"{f:<6} " + " ".join(f"{c.get(k, 0):>9}" for k in range(len(names))) + f" {sum(c.values()):>7}")
     print(f"\n{'split':<6} {'videos':>6} {head}")
     for split in ("train", "val", "test"):
         c = counts[split]
         print(f"{split:<6} {n_videos[split]:>6} "
-              + " ".join(f"{c.get(k, 0):>9}" for k in range(4)) + f" {sum(c.values()):>7}")
+              + " ".join(f"{c.get(k, 0):>9}" for k in range(len(names))) + f" {sum(c.values()):>7}")
 
     if args.dry_run:
         print("\n(dry run: nothing written)")

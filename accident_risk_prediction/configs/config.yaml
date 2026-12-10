@@ -32,10 +32,14 @@ event_labeling:
   # Motorcycle profile: urban speeds are lower, gaps tighter, and a rider can
   # still swerve / lean out of a conflict later than a car can, so the bins
   # are compressed vs. car-based TTC thresholds (car profile was 2 / 4 / 6 / 8).
+  # Bins are listed from least to most urgent; class index = position + 1 (0 = safe).
+  # 3 classes since 2026-12-10: the old slight (3-4.5 s) / moderate (1.5-3 s) split
+  # sat at ~label precision (hand-marked times, 0.2 s frames, 2.4 s windows) and was
+  # near chance (F1 ~0.1). The 4-class setup and all its runs: configs/config_4class.yaml,
+  # runs/four_class/.
   bins:
-    high:     [0.0, 1.5]   # 3: inside rider reaction time (~1-1.5 s) -> practically unavoidable
-    moderate: [1.5, 3.0]   # 2: avoidable only with an immediate brake / swerve
-    slight:   [3.0, 4.5]   # 1: conflict developing, normal correction still possible
+    caution:  [1.5, 4.5]   # 1: conflict developing, there is still time to brake / swerve
+    danger:   [0.0, 1.5]   # 2: inside rider brake-reaction time (~1-1.5 s)
   safe_min_tte: 6.0        # 0: windows >= 6 s before an event (or with no upcoming event)
                            #    TTE in [4.5, 6) is an ambiguous buffer and is skipped
   post_event_skip:         # seconds skipped after each event, per type (aftermath)
@@ -154,11 +158,11 @@ ego_motion:
   dim: 6                   # [tx, ty, rotation, log-scale, flow magnitude, inlier ratio]
 
 # ---------------------------------------------------------------------------
-# Model (about 1-2 M trainable parameters; ViT is frozen and pre-computed)
+# Model (about 0.4 M trainable parameters at d_model 64; ViT is frozen and pre-computed)
 # ---------------------------------------------------------------------------
 model:
-  d_model: 128
-  dropout: 0.2
+  d_model: 64             # was 128; 64 + dropout 0.4 chosen on validation (runs/reg, 2026-12-09)
+  dropout: 0.4
   gnn:
     hidden_dim: 64
     num_heads: 4
@@ -172,7 +176,7 @@ model:
     num_layers: 1
 
 heads:
-  num_classes: 4           # 0=safe, 1=slight, 2=moderate, 3=high
+  num_classes: 3           # 0=safe, 1=caution, 2=danger (must match event_labeling.bins)
   type: ordinal            # ordinal (labels are ordered TTE bins) | softmax
 
 loss:
@@ -182,12 +186,12 @@ loss:
 training:
   epochs: 60
   batch_size: 32
-  learning_rate: 0.0003
+  learning_rate: 0.0001   # was 3e-4
   weight_decay: 0.01
   num_workers: 0
   grad_clip: 1.0
   early_stop_patience: 12
-  select_metric: f1        # checkpoint selection on validation: f1 (macro) | loss
+  select_metric: auc       # checkpoint selection on validation: f1 (macro) | auc | loss  (was f1)
   flip_prob: 0.5
   device: cuda
 
@@ -203,7 +207,7 @@ evaluation:
 baselines:
   looming:
     front_cos: 0.5         # only objects within +-60 deg of straight ahead of the rider
-    min_height: 0.04       # ignore boxes shorter than this fraction of image height (noisy looming)
+    min_height: 0.08       # ignore boxes shorter than this fraction of image height (noisy looming). Raised once from 0.04 (2026-12-09, before any main-model results): 0.08 x 384 px = 31 px, where 1 px of box jitter gives tau 6.2 s (safe); at 0.04 it gave 3.2 s
     persist: 2             # the low tau must hold for this many frames (0.4 s)
     softness: 0.5          # s, only shapes the scores used for AUC / AP
 

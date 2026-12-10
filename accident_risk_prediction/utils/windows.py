@@ -14,8 +14,10 @@ from typing import Dict, List, Optional, Tuple
 
 from utils.config import Config
 
-RISK_NAMES = {0: "safe", 1: "slight", 2: "moderate", 3: "high"}
-BIN_TO_CLASS = {"slight": 1, "moderate": 2, "high": 3}
+def risk_names(lab: Config) -> List[str]:
+    """Class names in index order: 0 = safe, then the bins as listed in
+    ``event_labeling.bins`` (least to most urgent)."""
+    return ["safe"] + [str(n) for n in lab.bins.keys()]
 
 
 @dataclass
@@ -33,9 +35,9 @@ def label_from_tte(tte: Optional[float], lab: Config) -> Optional[int]:
     """Risk class for a time-to-event, or None for the ambiguous buffer."""
     if tte is None or tte >= float(lab.safe_min_tte):
         return 0
-    for name, (lo, hi) in lab.bins.items():
+    for cls, (lo, hi) in enumerate(lab.bins.values(), start=1):
         if float(lo) <= tte < float(hi):
-            return BIN_TO_CLASS[name]
+            return cls
     return None
 
 

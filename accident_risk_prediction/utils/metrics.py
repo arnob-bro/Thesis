@@ -8,7 +8,7 @@ from sklearn.metrics import (
     accuracy_score, confusion_matrix, f1_score, precision_recall_fscore_support, roc_auc_score,
 )
 
-RISK_LABELS = ["safe", "slight", "moderate", "high"]
+LEGACY_LABELS = ["safe", "slight", "moderate", "high"]   # 4-class runs before 2026-12-10
 
 
 def _safe_auc(y_true: np.ndarray, probs: np.ndarray) -> float:
@@ -32,9 +32,12 @@ def compute_metrics(
     pred_ttc: Optional[Sequence[float]] = None,
     true_ttc: Optional[Sequence[float]] = None,   # NaN where there is no TTC target
     num_classes: int = 4,
+    class_names: Optional[Sequence[str]] = None,   # default: names of the 4-class setup, else "class<k>"
 ) -> Dict[str, object]:
     yt, yp = np.asarray(y_true), np.asarray(y_pred)
     labels = list(range(num_classes))
+    if class_names is None:
+        class_names = LEGACY_LABELS if num_classes == 4 else [f"class{c}" for c in labels]
     prec, rec, f1, support = precision_recall_fscore_support(yt, yp, labels=labels, zero_division=0)
     present = support > 0
     out: Dict[str, object] = {
@@ -50,7 +53,7 @@ def compute_metrics(
         "roc_auc": _safe_auc(yt, np.asarray(probs)) if probs is not None else float("nan"),
         "ttc_mae_s": float("nan"),
         "per_class": {
-            RISK_LABELS[c]: {"precision": float(prec[c]), "recall": float(rec[c]),
+            str(class_names[c]): {"precision": float(prec[c]), "recall": float(rec[c]),
                              "f1": float(f1[c]), "support": int(support[c])}
             for c in labels
         },

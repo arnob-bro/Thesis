@@ -113,15 +113,16 @@ def plot_risk_curve(
     save_path: str | Path,
     fps: float = 5.0,
     title: str = "Predicted Risk Over Time",
+    class_names: Sequence[str] = ("safe", "caution", "danger"),
 ) -> None:
     times = np.arange(len(risk_per_frame)) / fps
     fig, ax = plt.subplots(figsize=(8, 3))
     ax.plot(times, list(risk_per_frame), marker="o")
     ax.set_xlabel("Time (s)")
     ax.set_ylabel("Risk Level")
-    ax.set_ylim(-0.5, 3.5)
-    ax.set_yticks([0, 1, 2, 3])
-    ax.set_yticklabels(["safe", "slight", "moderate", "high"])
+    ax.set_ylim(-0.5, len(class_names) - 0.5)
+    ax.set_yticks(list(range(len(class_names))))
+    ax.set_yticklabels(list(class_names))
     ax.set_title(title)
     ax.grid(True, alpha=0.3)
     save_path = Path(save_path)
@@ -134,7 +135,7 @@ def plot_risk_curve(
 def plot_confusion_matrix(
     cm: List[List[int]],
     save_path: str | Path,
-    labels: Sequence[str] = ("safe", "slight", "moderate", "high"),
+    labels: Sequence[str] = ("safe", "caution", "danger"),
 ) -> None:
     arr = np.asarray(cm, dtype=np.float32)
     fig, ax = plt.subplots(figsize=(5, 4.2))

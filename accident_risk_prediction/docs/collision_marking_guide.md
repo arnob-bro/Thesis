@@ -142,15 +142,19 @@ about it**. That overlap gives us an inter-annotator agreement number for the
 thesis and shows where our definitions are unclear. A short **calibration
 round** comes first so we agree on the rules before the real work starts.
 
-### 4.2 The split (168 videos: 104 train / 32 val / 32 test)
+### 4.2 The split (150 videos: 87 train / 30 val / 33 test)
+
+`151.mp4`–`169.mp4` were byte-identical copies of 19 other videos and were
+moved to `data/raw_videos_duplicates/` (2026-11-22). Don't mark them. Before
+adding a new video, make sure it isn't one you already have.
 
 | Set | Videos | Marked by | Purpose |
 |---|---|---|---|
 | Calibration | 10 | all 3, **then discussed together** | agree on the rules in section 2; these marks are not used for agreement numbers |
 | Agreement (IAA) | 20 | all 3, **blind** (no discussing until everyone is finished) | measure agreement for the thesis; adjudicated afterwards |
-| Individual | 138 → 46 each | 1 person | the bulk of the labels |
+| Individual | 120 → 40 each | 1 person | the bulk of the labels |
 
-That's about **76 videos per person**. Spread both shared sets across
+That's about **70 videos per person**. Spread both shared sets across
 train/val/test and across event / no-event videos. Don't hand one person all of
 the test set.
 
@@ -225,7 +229,7 @@ The pipeline reads one file, `data/annotations/collision_events.json`. Build it 
    - Ignore ranges → use their union.
    - Any disagreement (presence, type, or times more than 0.5 s apart) → decide together in a
      short meeting, and log the decision in the doubt sheet.
-3. Run `--list` on the merged file and check that all 168 videos show `done`.
+3. Run `--list` on the merged file and check that every video in `data/raw_videos` shows `done`.
 
 Then build the sequences:
 

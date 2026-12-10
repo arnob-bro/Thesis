@@ -23,6 +23,7 @@ from utils.config import load_config
 from utils.events import make_video_id
 from utils.manifest_dataset import ManifestDataset, VideoStore, collate
 from utils.visualization import plot_risk_curve
+from utils.windows import risk_names
 
 
 def main() -> None:
@@ -65,10 +66,11 @@ def main() -> None:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     out_json = out_dir / f"{vid}_risk.json"
-    out_json.write_text(json.dumps({"video": video.name, "fps": fps, "timeline": timeline}, indent=2),
+    names = risk_names(cfg.event_labeling)
+    out_json.write_text(json.dumps({"video": video.name, "fps": fps, "classes": names, "timeline": timeline}, indent=2),
                         encoding="utf-8")
     plot_risk_curve([t["risk_level"] for t in timeline], out_dir / f"{vid}_risk.png",
-                    fps=fps, title=f"Risk over time: {vid}")
+                    fps=fps, title=f"Risk over time: {vid}", class_names=names)
     n_alarm = sum(t["alarm"] for t in timeline)
     print(f"{len(timeline)} time steps, {n_alarm} with alarm, max risk {max(t['risk_level'] for t in timeline)}")
     print(f"Wrote {out_json}")

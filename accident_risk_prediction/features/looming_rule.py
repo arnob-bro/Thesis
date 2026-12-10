@@ -7,7 +7,7 @@ per-frame minima over its last ``persist`` frames, so a single noisy frame
 cannot raise an alarm on its own. The risk class is then read off tau with
 three thresholds, e.g. the time-to-event bins themselves:
 
-    tau < 1.5 s -> high, < 3 s -> moderate, < 4.5 s -> slight, else safe
+    tau < 1.5 s -> danger, < 4.5 s -> caution, else safe   (3-class bins)
 
 ``tau_fixed`` uses the bins as thresholds (no training at all);
 ``tau_tuned`` picks the thresholds that maximise macro-F1 on the training
@@ -43,10 +43,9 @@ def rule_settings(cfg: Config) -> Dict[str, float]:
     return {k: type(v)(custom.get(k, v)) for k, v in DEFAULTS.items()}
 
 
-def bin_thresholds(cfg: Config) -> Tuple[float, float, float]:
-    """(slight, moderate, high) upper TTE bounds from event_labeling.bins."""
-    b = cfg.event_labeling.bins
-    return float(b.slight[1]), float(b.moderate[1]), float(b.high[1])
+def bin_thresholds(cfg: Config) -> Tuple[float, ...]:
+    """Upper TTE bound of every bin, least to most urgent (descending seconds)."""
+    return tuple(float(hi) for _, hi in cfg.event_labeling.bins.values())
 
 
 def frame_tau(graphs: VideoGraphs, cfg: Config) -> np.ndarray:

@@ -33,7 +33,7 @@ from utils.manifest_dataset import ManifestDataset, VideoStore, collate, read_ma
 from utils.metrics import compute_metrics
 from utils.seed import set_seed
 from utils.visualization import plot_confusion_matrix
-from utils.windows import dense_windows
+from utils.windows import dense_windows, risk_names
 
 LOGGER = get_logger("training")
 
@@ -149,33 +149,34 @@ class Trainer:
         p = self.predict(loader)
         y = [r["risk_level"] for r in p["rows"]]
         true_ttc = [r["tte"] if (r["tte"] is not None and r["risk_level"] > 0) else float("nan") for r in p["rows"]]
-        metrics = compute_metrics(y, p["pred"], p["probs"], p["ttc"], true_ttc, int(self.cfg.heads.num_classes))
+        metrics = compute_metrics(y, p["pred"], p["probs"], p["ttc"], true_ttc, int(self.cfg.heads.num_classes),
+                                  class_names=risk_names(self.cfg.event_labeling))
         return {"metrics": metrics, "pred": p}
 
     def fit(self, loaders: Dict[str, DataLoader], run_dir: Path) -> None:
         tr = self.cfg.training
-        use_f1 = str(tr.select_metric) == "f1" and "val" in loaders
+        select = str(tr.select_metric) if "val" in loaders else "epoch"   # f1 | auc | loss
         best, stale = -float("inf"), 0
         with (run_dir / "history.csv").open("w", newline="", encoding="utf-8") as fp:
             w = csv.writer(fp)
-            w.writerow(["epoch", "train_loss", "train_cls", "train_ttc", "val_loss", "val_f1", "val_accuracy", "lr"])
+            w.writerow(["epoch", "train_loss", "train_cls", "train_ttc", "val_loss", "val_f1", "val_accuracy", "val_auc", "lr"])
             for epoch in range(1, int(tr.epochs) + 1):
                 t0 = time.time()
                 train = self._epoch(loaders["train"], True)
-                val_loss = val_f1 = val_acc = float("nan")
+                val_loss = val_f1 = val_acc = val_auc = float("nan")
                 if "val" in loaders:
                     val_loss = self._epoch(loaders["val"], False)["loss"]
                     vm = self.evaluate(loaders["val"])["metrics"]
-                    val_f1, val_acc = vm["f1"], vm["accuracy"]
+                    val_f1, val_acc, val_auc = vm["f1"], vm["accuracy"], vm["roc_auc"]
                 lr = self.optimizer.param_groups[0]["lr"]
                 self.scheduler.step()
-                w.writerow([epoch, train["loss"], train["cls"], train["ttc"], val_loss, val_f1, val_acc, lr])
+                w.writerow([epoch, train["loss"], train["cls"], train["ttc"], val_loss, val_f1, val_acc, val_auc, lr])
                 fp.flush()
-                LOGGER.info("epoch %3d | train %.4f | val %.4f f1 %.3f acc %.3f | %.1fs",
-                            epoch, train["loss"], val_loss, val_f1, val_acc, time.time() - t0)
+                LOGGER.info("epoch %3d | train %.4f | val %.4f f1 %.3f acc %.3f auc %.3f | %.1fs",
+                            epoch, train["loss"], val_loss, val_f1, val_acc, val_auc, time.time() - t0)
 
                 # higher is better; without a validation set keep the last epoch
-                score = val_f1 if use_f1 else (-val_loss if "val" in loaders else float(epoch))
+                score = {"f1": val_f1, "auc": val_auc, "loss": -val_loss}.get(select, float(epoch))
                 if score > best + 1e-5:
                     best, stale = score, 0
                     self.save(run_dir / "best.pt", epoch, score)
@@ -245,12 +246,13 @@ def write_test_artifacts(trainer: Trainer, cfg: Config, loaders: Dict, parts: Di
         ev = trainer.evaluate(loaders[tag])
         result = ev["metrics"]
         (run_dir / f"metrics_{tag}.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-        plot_confusion_matrix(result["confusion_matrix"], run_dir / f"confusion_{tag}.png")
+        names = risk_names(cfg.event_labeling)
+        plot_confusion_matrix(result["confusion_matrix"], run_dir / f"confusion_{tag}.png", labels=names)
         p = ev["pred"]
         with (run_dir / f"predictions_{tag}.csv").open("w", newline="", encoding="utf-8") as fp:
             w = csv.writer(fp)
             w.writerow(["sequence_id", "video_id", "end", "tte", "risk_true", "risk_pred",
-                        "p_safe", "p_slight", "p_moderate", "p_high", "ttc_pred_s"])
+                        *[f"p_{n}" for n in names], "ttc_pred_s"])
             for r, yhat, pr, t in zip(p["rows"], p["pred"], p["probs"], p["ttc"]):
                 w.writerow([r["sequence_id"], r["video_id"], r["end"], r["tte"], r["risk_level"], int(yhat),
                             *[round(float(x), 4) for x in pr], round(float(t), 3)])

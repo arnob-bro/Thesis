@@ -41,7 +41,8 @@ COLUMNS = [
     ("accuracy", lambda m: m["accuracy"]),
     ("macro_f1", lambda m: m["f1"]),
     ("risky_recall", lambda m: m["risky_recall"]),
-    ("high_recall", lambda m: m["per_class"]["high"]["recall"] if m["per_class"]["high"]["support"] else np.nan),
+    # recall of the most urgent class (high in the 4-class setup, danger in the 3-class one)
+    ("top_class_recall", lambda m: (lambda c: c["recall"] if c["support"] else np.nan)(list(m["per_class"].values())[-1])),
     ("ordinal_mae", lambda m: m["ordinal_mae"]),
     ("roc_auc", lambda m: m["roc_auc"]),
     ("ttc_mae_s", lambda m: m["ttc_mae_s"]),

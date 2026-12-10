@@ -23,14 +23,15 @@ def test_window_labels():
     lab = cfg.event_labeling
     events = [{"time_s": 40.0, "type": "collision"}]
     wins = plan_windows(300, 5.0, 12, events, [[0.0, 3.0]], lab)
+    top = len(lab.bins)                                   # most urgent class
     for w in wins:
         assert w.t_end < 40.0 or w.start / 5.0 > 40.0 + post_event_skip("collision", lab)   # never touches the crash
         assert w.start / 5.0 > 3.0                                            # ignore range respected
         if w.tte is not None and w.tte < 1.5:
-            assert w.risk == 3
+            assert w.risk == top
         if w.tte is not None and 4.5 <= w.tte < 6.0:
             raise AssertionError("ambiguous buffer must be skipped")
-    assert {w.risk for w in wins} == {0, 1, 2, 3}
+    assert {w.risk for w in wins} == set(range(len(lab.bins) + 1))
     # an edit cut between window and event hides the true gap -> those windows are dropped
     cut = plan_windows(300, 5.0, 12, events, [[38.0, 39.0]], lab)
     assert all(w.risk == 0 for w in cut if w.t_end < 38.0)
@@ -48,7 +49,7 @@ def test_close_events():
     between = [w for w in wins if 40.0 < w.t_end < 44.5]
     assert between, "windows between a near miss and a later collision must survive"
     assert all(w.event_type == "collision" and w.start / fps > 41.0 for w in between)
-    assert any(w.risk == 3 for w in between)    # the collision keeps its high-risk windows
+    assert any(w.risk == len(lab.bins) for w in between)    # the collision keeps its most urgent windows
 
     crash_then_crash = [{"time_s": 40.0, "type": "collision"}, {"time_s": 44.5, "type": "collision"}]
     wins = dense_windows(300, fps, seq_len, crash_then_crash, [], lab)
@@ -90,11 +91,12 @@ def _batch(cfg, B=3, T=12):
     buf.seek(0)
     vg = VideoGraphs(buf)
     items = []
+    n = int(cfg.heads.num_classes)
     for b in range(B):
         items.append({
-            "row": {"risk_level": b % 4, "tte": 1.0}, "vit": torch.randn(T, 768), "ego": torch.randn(T, 6),
+            "row": {"risk_level": b % n, "tte": 1.0}, "vit": torch.randn(T, 768), "ego": torch.randn(T, 6),
             "graphs": [vg.get(k, flip=(b == 1)) for k in range(T)],
-            "risk": torch.tensor(b % 4), "ttc": torch.tensor(0.2), "ttc_valid": torch.tensor(float(b % 4 > 0)),
+            "risk": torch.tensor(b % n), "ttc": torch.tensor(0.2), "ttc_valid": torch.tensor(float(b % n > 0)),
         })
     return collate(items)
 
@@ -106,9 +108,10 @@ def test_model_forward_and_loss():
         model = AccidentRiskModel(cfg)
         batch = _batch(cfg)
         out = model(batch)
-        assert out["probs"].shape == (3, 4)
+        n = int(cfg.heads.num_classes)
+        assert out["probs"].shape == (3, n)
         assert torch.allclose(out["probs"].sum(1), torch.ones(3), atol=1e-5)
-        loss = RiskLoss(cfg, [{"risk_level": c} for c in (0, 0, 0, 1, 2, 3)])(out, batch)["loss"]
+        loss = RiskLoss(cfg, [{"risk_level": c} for c in [0, 0, 0] + list(range(1, n))])(out, batch)["loss"]
         loss.backward()
         assert torch.isfinite(loss)
 
@@ -132,15 +135,18 @@ def test_looming_rule():
     assert per_frame[-1] < float(cfg.features.tau_clamp)          # growing box ahead -> finite tau
     assert lr.window_tau(np.array([6.0, 1.0, 2.0]), 2, 2) == 2.0   # needs both frames low
     t = lr.bin_thresholds(cfg)
-    assert t == (4.5, 3.0, 1.5)
+    assert t == (4.5, 1.5)                                         # caution, danger upper bounds
     tau = np.array([0.5, 2.0, 4.0, 5.9])
-    assert lr.classify(tau, t).tolist() == [3, 2, 1, 0]
+    assert lr.classify(tau, t).tolist() == [2, 1, 1, 0]
     p = lr.probabilities(tau, t, 0.5)
-    assert np.allclose(p.sum(1), 1.0) and p.argmax(1).tolist() == [3, 2, 1, 0]
+    assert np.allclose(p.sum(1), 1.0) and p.argmax(1).tolist() == [2, 1, 1, 0]
     assert ((p[:, 1:].sum(1) >= 0.5) == (tau < t[0])).all()       # alarm threshold matches the rule
-    y = np.array([3, 3, 2, 2, 1, 1, 0, 0])
-    fit = lr.fit_thresholds(np.array([0.3, 0.4, 1.0, 1.1, 2.0, 2.1, 5.0, 5.5]), y)
-    assert lr.classify(np.array([0.3, 1.0, 2.0, 5.0]), fit).tolist() == [3, 2, 1, 0]
+    y = np.array([2, 2, 1, 1, 1, 1, 0, 0])
+    fit = lr.fit_thresholds(np.array([0.3, 0.4, 1.0, 1.1, 2.0, 2.1, 5.0, 5.5]), y, n_cls=3)
+    assert lr.classify(np.array([0.3, 2.0, 5.0]), fit).tolist() == [2, 1, 0]
+    old = load_config("configs/config_4class.yaml")                 # frozen 4-class setup still works
+    assert lr.bin_thresholds(old) == (4.5, 3.0, 1.5)
+    assert lr.classify(tau, lr.bin_thresholds(old)).tolist() == [3, 2, 1, 0]
 
 
 if __name__ == "__main__":
