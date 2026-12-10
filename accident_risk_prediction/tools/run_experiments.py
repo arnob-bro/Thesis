@@ -2,7 +2,7 @@
 collect a results table for the thesis.
 
     python -m tools.run_experiments --config configs/config.yaml
-    python -m tools.run_experiments --config configs/config.yaml --seeds 0 1 2 --only full no_graph
+    python -m tools.run_experiments --config configs/config.yaml --seeds 42 1 2 --only full no_graph
     python -m tools.run_experiments --config configs/config.yaml --collect      # just rebuild the table
 
 Runs that already have metrics_test.json are skipped, so the command can be
@@ -92,7 +92,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Run model + ablations over folds and seeds")
     p.add_argument("--config", required=True)
     p.add_argument("--only", nargs="*", choices=list(EXPERIMENTS), default=DEFAULT)
-    p.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
+    p.add_argument("--seeds", nargs="*", type=int, default=[42, 1, 2])
     p.add_argument("--folds", nargs="*", type=int, help="Default: all folds")
     p.add_argument("--collect", action="store_true", help="Only rebuild the summary table")
     args = p.parse_args()

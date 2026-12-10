@@ -17,15 +17,15 @@ Labels are not drawn by hand per sequence any more. Each video gets one or more
 
 | Class | TTE |
 |---|---|
-| high | < 1.5 s |
-| moderate | 1.5 – 3 s |
-| slight | 3 – 4.5 s |
+| danger | < 1.5 s |
+| caution | 1.5 – 4.5 s |
 | (skipped) | 4.5 – 6 s |
 | safe | ≥ 6 s, or no upcoming event |
 | (dropped) | the aftermath right after an event (section 2.1) |
 
-The bins are only 1.5 s wide, so **a mark that is 0.5 s late moves a third of
-the windows into the wrong class**. Precise, consistent marking is the whole
+The danger bin is only 1.5 s wide, so **a mark that is 0.5 s late moves a
+third of its windows into the wrong class**. (An earlier 4-class setup split
+caution into 3–4.5 s and 1.5–3 s; those two were merged partly for this reason.) Precise, consistent marking is the whole
 point of this step.
 
 The tool writes to `data/annotations/collision_events.json` by default
@@ -67,7 +67,7 @@ on the event type (`post_event_skip` in `configs/config.yaml`):
 |---|---|---|
 | `collision` | 5 s | gets no training windows: it falls inside the crash aftermath, so the two count as one incident |
 | `loss_of_control` | 5 s | same as above |
-| `near_miss` | 1 s | keeps its own lead-up: the windows between the two events are labelled by time to the second event (moderate / high) |
+| `near_miss` | 1 s | keeps its own lead-up: the windows between the two events are labelled by time to the second event (caution / danger) |
 
 So always mark both separate incidents. Marking both never creates wrong
 labels, and it keeps the record accurate if the skip values are changed later.

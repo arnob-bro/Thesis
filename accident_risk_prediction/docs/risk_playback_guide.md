@@ -78,18 +78,20 @@ When the video ends, playback pauses; seek back to continue.
 ## 2. What is on screen
 
 **Top-left panel**
-- `RISK: SAFE / SLIGHT / MODERATE / HIGH`: predicted class, coloured
-  green / yellow / orange / red.
+- `RISK: SAFE / CAUTION / DANGER`: predicted class, coloured
+  green / orange / red. (Older 4-class outputs show SAFE / SLIGHT / MODERATE / HIGH
+  in green / yellow / orange / red.)
 - `pred. time to event`: the model's time-to-collision estimate. It is shown
   only when the predicted class is not safe.
-- Four bars: the probability of each class.
+- One bar per class: its probability.
 - `warming up...`: shown before the first prediction exists. A prediction needs a
   full window of `sequence.length` sampled frames (12 frames at 5 fps = 2.4 s).
 
 **Alarm**
 - A flashing red border and the word `ALARM` appear when
-  `alarm_score >= evaluation.alarm_threshold` (0.5 in `configs/config.yaml`).
-  The alarm score is P(risk >= `evaluation.alarm_class`), i.e. P(slight or worse)
+  `alarm_score >= evaluation.alarm_threshold` (0.5 in `configs/config.yaml`). This is not the validation-tuned
+  alarm threshold in the run's `thresholds.json` (about 0.4 for `full`).
+  The alarm score is P(risk >= `evaluation.alarm_class`), i.e. P(caution or worse)
   with the default `alarm_class: 1`.
 
 **Bottom-left**: current time / total time, playback speed, `PAUSED`.
@@ -191,10 +193,13 @@ can be visualised the same way if it writes this format.
   latency/FPS must be measured. That is a separate piece of work: YOLO at 15 fps
   for tracking, plus ViT and ego-motion at 5 fps.
 - The tracking caveat in section 3.
-- The class names and colours assume the 4-class setup
-  (`num_classes: 4` in `configs/config.yaml`). If the number of classes changes, update `NAMES` and
-  `COLORS` at the top of the script.
+- Class names come from the `classes` list that `inference.py` writes into the
+  risk JSON. Older JSON files without it are read by the number of
+  probabilities: 4 means the archived slight/moderate/high setup. Colours exist
+  for 3 and 4 classes (`PALETTES` at the top of the script); add one for any
+  other number.
 - `--save` writes `mp4v` MP4. If a player cannot open it, re-encode with
   `ffmpeg -i demo.mp4 -c:v libx264 demo_h264.mp4`.
-- Tested so far only with a synthetic risk timeline (no real-label model was
-  trained yet).
+- The alarm uses the config threshold, not the tuned one (see section 2).
+- So far tested only with a synthetic risk timeline. No `inference.py` output
+  from a trained model has been played yet.

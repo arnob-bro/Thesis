@@ -6,6 +6,12 @@ rule, which windows are discarded and why, how windows are sampled, how videos
 are split into train/val/test and cross-validation folds, the output format,
 and the design choices and limitations worth stating in the thesis.
 
+> **Updated 2026-12-10 for the 3-class setup** (safe / caution / danger). The
+> earlier 4-class setup (slight / moderate / high) is frozen in
+> `configs/config_4class.yaml` and `data/manifests/sequences_4class.csv`.
+> Both manifests contain the same 6,784 windows and folds; only the labels of
+> the risky windows differ (caution = slight + moderate).
+
 Command (run from `accident_risk_prediction/`):
 
 ```powershell
@@ -116,14 +122,14 @@ Because TTE is measured from the window's **last** frame, the model only ever
 sees footage from *before* the moment at which it has to make a prediction.
 Nothing after `t_end` is visible to it.
 
-TTE is mapped to one of four risk classes (`event_labeling.bins`, intervals are
-`[min, max)` in seconds):
+TTE is mapped to one of three risk classes (`event_labeling.bins`, intervals
+are `[min, max)` in seconds). Class numbers follow the order of the bins in the
+config, least urgent first:
 
 | TTE (s) | Class | Name | Interpretation (motorcycle profile) |
 |---|---|---|---|
-| 0 – 1.5 | 3 | high | Inside rider reaction time (~1–1.5 s): practically unavoidable |
-| 1.5 – 3.0 | 2 | moderate | Avoidable only with immediate braking or swerving |
-| 3.0 – 4.5 | 1 | slight | Conflict developing, normal correction still possible |
+| 0 – 1.5 | 2 | danger | Inside rider reaction time (~1–1.5 s): practically unavoidable |
+| 1.5 – 4.5 | 1 | caution | Conflict developing; avoidable by braking, swerving or normal correction |
 | 4.5 – 6.0 | — | *skipped* | Ambiguous buffer, not used for training |
 | ≥ 6.0, or no later event | 0 | safe | No imminent conflict |
 
@@ -131,18 +137,26 @@ TTE is mapped to one of four risk classes (`event_labeling.bins`, intervals are
 car-based TTC thresholds (a car profile would be about 2 / 4 / 6 / 8 s).
 Motorcycles in dense urban traffic move at lower speeds with tighter gaps, and
 a rider can still lean or swerve out of a conflict later than a car can. The
-upper edge of the *high* class is set at roughly the rider reaction time.
+upper edge of the *danger* class is set at roughly the rider reaction time.
+
+**Why caution is one class, not two.** The 4-class setup split 1.5–4.5 s into
+*moderate* (1.5–3 s) and *slight* (3–4.5 s). Across 5 folds × 3 seeds the
+model reached only 0.31 macro-F1 with four classes; F1 for slight and
+moderate was just 0.09 and 0.10 (safe 0.65, high 0.40). A 1.5 s bin is close
+to the uncertainty of a hand-marked event time, and a scene 2 s and 3.5 s
+before a conflict often looks the same. Merging them gives a class the labels
+can support, and the 0–1.5 s *danger* class is unchanged.
 *(For the thesis: support the reaction-time figure and the car thresholds with
 citations; the code only records the reasoning.)*
 
-**Why the 4.5–6 s buffer is skipped.** Footage just outside the *slight* range
+**Why the 4.5–6 s buffer is skipped.** Footage just outside the *caution* range
 is neither clearly safe nor clearly risky — the conflict may already be
 forming. Labelling it *safe* would teach the model that early warning signs
 are normal; labelling it risky would over-extend the risk zone. Leaving it out
 gives a clean margin between the safe class and the risk classes.
 
 The TTE value itself is also kept (column `tte`) and used as the regression
-target of the model's time-to-collision head, for windows in classes 1–3.
+target of the model's time-to-collision head, for windows in classes 1–2.
 
 ---
 
@@ -196,16 +210,15 @@ One video, one collision marked at **t = 60.0 s**, default settings (5 fps,
 
 | Class | TTE range | `t_end` range | Window end frames | Windows |
 |---|---|---|---|---|
-| high (3) | 0 – 1.5 s | 58.6 – 59.8 s | 293, 295, 297, 299 | 4 |
-| moderate (2) | 1.5 – 3.0 s | 57.4 – 58.2 s | 287, 289, 291 | 3 |
-| slight (1) | 3.0 – 4.5 s | 55.6 – 57.0 s | 279, 281, 283, 285 | 4 |
+| danger (2) | 0 – 1.5 s | 58.6 – 59.8 s | 293, 295, 297, 299 | 4 |
+| caution (1) | 1.5 – 4.5 s | 55.6 – 58.2 s | 279, 281, …, 291 | 7 |
 | *buffer* | 4.5 – 6.0 s | 54.2 – 55.4 s | — | 0 (skipped) |
 | safe (0) | ≥ 6 s | ≤ 54.0 s | 11, 23, 35, … (every 12) | up to 40 per video |
 | *aftermath* | — | windows starting ≤ 65.0 s | ends ≤ 336 | 0 (dropped) |
 
 Points the example makes clear:
 
-- **Each event yields only about 11 risky windows** (3–4 per class). The
+- **Each event yields only about 11 risky windows** (4 danger, 7 caution). The
   number of marked events is therefore the main limit on the size of the
   risky part of the data set.
 - Neighbouring risky windows share 10 of their 12 frames, so they are strongly
@@ -273,7 +286,7 @@ One row per sequence (UTF-8 with BOM, so it opens cleanly in Excel):
 | `split` | `train` / `val` / `test` (Section 7.2) |
 | `fold` | 0–4 (Section 7.1) |
 | `start`, `end` | First and last sampled-frame index (inclusive) in the cache |
-| `risk_level` | 0 safe, 1 slight, 2 moderate, 3 high |
+| `risk_level` | 0 safe, 1 caution, 2 danger |
 | `tte` | Time to the next event in seconds (empty if no later event) |
 | `event_type` | Type of that next event (empty if none) |
 | `event_time` | Time of that next event in seconds (empty if none) |
@@ -286,23 +299,31 @@ These tables are the data-set statistics for the thesis.
 `--dry-run` prints the same statistics without writing the file, which is the
 way to compare settings (e.g. different window lengths) before committing.
 
-### Data-set statistics (fill in after marking)
+### Data-set statistics (2026-12-10)
 
-No videos had been marked yet when this report was written. After marking,
-run the dry run and copy its tables here:
+From the dry run (`--dry-run`) on 172 videos with windows. Re-run it after
+marking more videos and update this table.
 
-```powershell
-python -m tools.make_event_sequences --config configs/config.yaml --dry-run
-```
+| Fold | Videos | Safe | Caution | Danger | Total |
+|---|---|---|---|---|---|
+| 0 | 34 | 614 | 385 | 253 | 1,252 |
+| 1 | 36 | 642 | 331 | 214 | 1,187 |
+| 2 | 34 | 556 | 464 | 313 | 1,333 |
+| 3 | 33 | 672 | 632 | 402 | 1,706 |
+| 4 | 35 | 634 | 412 | 260 | 1,306 |
+| **Total** | **172** | **3,118** | **2,224** | **1,442** | **6,784** |
 
-| Fold | Videos | Safe | Slight | Moderate | High | Total |
-|---|---|---|---|---|---|---|
-| 0 | | | | | | |
-| 1 | | | | | | |
-| 2 | | | | | | |
-| 3 | | | | | | |
-| 4 | | | | | | |
-| **Total** | | | | | | |
+The `split` column (train 3,926 / val 1,808 / test 1,050 windows) is a single
+fixed split for quick checks. The reported results use the 5-fold
+cross-validation.
+
+In the 4-class manifest the caution windows are split into slight and moderate;
+the safe and danger (= high) counts are identical.
+
+1,466 of the safe windows have no later event in their video, so `tte`,
+`event_type` and `event_time` are empty for them. That is expected: the
+time-to-collision loss uses only caution and danger windows
+(`utils/manifest_dataset.py`), so these blanks are never read.
 
 ---
 
@@ -312,9 +333,9 @@ python -m tools.make_event_sequences --config configs/config.yaml --dry-run
 |---|---|---|
 | `frame_extraction.frame_rate` | 5 | Sampled frames per second |
 | `sequence.length` | 12 | Frames per window (2.4 s) |
-| `event_labeling.bins.high` | [0.0, 1.5) | TTE range for class 3 |
-| `event_labeling.bins.moderate` | [1.5, 3.0) | TTE range for class 2 |
-| `event_labeling.bins.slight` | [3.0, 4.5) | TTE range for class 1 |
+| `event_labeling.bins.caution` | [1.5, 4.5) | TTE range for class 1 (listed first) |
+| `event_labeling.bins.danger` | [0.0, 1.5) | TTE range for class 2 |
+| `heads.num_classes` | 3 | Must equal number of bins + 1 (checked) |
 | `event_labeling.safe_min_tte` | 6.0 | Minimum TTE for class 0 |
 | `event_labeling.post_event_skip` | collision 5.0 s, loss_of_control 5.0 s, near_miss 1.0 s | Aftermath excluded after each event, per type |
 | `event_labeling.risk_stride` | 2 frames | Sampling step for risky windows |
@@ -351,7 +372,7 @@ Command-line options: `--dry-run` (statistics only), `--videos <folder>`
 
 - **Labels depend on time, not on the scene.** Two windows 3 s before a crash
   get the same label whether the danger is already visible or not. Some
-  windows labelled *slight* or *moderate* may look perfectly normal, which
+  windows labelled *caution* may look perfectly normal, which
   puts a ceiling on achievable accuracy for those classes.
 - **Safe windows are assumed safe.** A *safe* window in a video may still
   contain a near-miss that was not marked. Label quality for class 0 depends
