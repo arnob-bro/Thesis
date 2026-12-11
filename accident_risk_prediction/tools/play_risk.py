@@ -186,7 +186,10 @@ def main() -> None:
 
     if args.save:
         out_h = int(h * scale) + STRIP_H
+        Path(args.save).parent.mkdir(parents=True, exist_ok=True)
         writer = cv2.VideoWriter(args.save, cv2.VideoWriter_fourcc(*"mp4v"), fps, (out_w, out_h))
+        if not writer.isOpened():   # OpenCV otherwise fails silently and writes nothing
+            raise SystemExit(f"Cannot write {args.save} (check the folder and the .mp4 extension)")
         i = 0
         while True:
             ok, frame = cap.read()
