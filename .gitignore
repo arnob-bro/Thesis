@@ -24,3 +24,6 @@ accident_risk_prediction/data/annotations/*
 !accident_risk_prediction/data/annotations/collision_events.json
 !accident_risk_prediction/data/manifests/
 !accident_risk_prediction/legacy/pre_upgrade_snapshot.zip
+
+# full-length demo renders (hundreds of MB); commit short clips instead
+accident_risk_prediction/figs/*_demo.mp4
