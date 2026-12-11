@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 870" width="1800" height="870" role="img" aria-label="Model architecture: per-frame scene, interaction-graph and ego-motion tokens are mixed and read by a temporal transformer; its summary queries each stream's 12 tokens by cross-attention; the fused vector feeds an ordinal risk head and a time-to-event head."><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3f45"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b8bec6" stroke-width="3"/></pattern></defs><rect width="1800" height="870" fill="#ffffff"/><text x="140" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Cached inputs</text>
+<text x="395" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Per-frame encoders</text>
+<text x="660" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Per-frame tokens (t = 1…12)</text>
+<text x="880" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Mix</text>
+<text x="1095" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Temporal</text>
+<text x="1370" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Fusion</text>
+<text x="1655" y="62" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#5b6470">Prediction</text>
+<rect x="30" y="120" width="220" height="100" rx="10" fill="#e4eef3" stroke="#2e6f8e" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="140.0" y="156.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">ViT [CLS] embedding</text>
+<text x="140.0" y="176.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">768-d × 12 frames</text>
+<text x="140.0" y="196.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">(frozen ViT-B/16)</text>
+<rect x="30" y="325" width="220" height="215" rx="10" fill="#fbecd9" stroke="#b45309" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="140" y="352" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Interaction graph</text>
+<text x="140" y="374" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">× 12 frames</text>
+<line x1="70" y1="422" x2="125" y2="404" stroke="#c49a6c" stroke-width="2"/>
+<line x1="125" y1="404" x2="190" y2="417" stroke="#c49a6c" stroke-width="2"/>
+<line x1="190" y1="417" x2="215" y2="462" stroke="#c49a6c" stroke-width="2"/>
+<line x1="70" y1="422" x2="85" y2="470" stroke="#c49a6c" stroke-width="2"/>
+<line x1="140" y1="497" x2="70" y2="422" stroke="#b45309" stroke-width="2"/>
+<line x1="140" y1="497" x2="125" y2="404" stroke="#b45309" stroke-width="2"/>
+<line x1="140" y1="497" x2="190" y2="417" stroke="#b45309" stroke-width="2"/>
+<line x1="140" y1="497" x2="215" y2="462" stroke="#b45309" stroke-width="2"/>
+<line x1="140" y1="497" x2="85" y2="470" stroke="#b45309" stroke-width="2"/>
+<circle cx="70" cy="422" r="9" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+<circle cx="125" cy="404" r="9" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+<circle cx="190" cy="417" r="9" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+<circle cx="215" cy="462" r="9" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+<circle cx="85" cy="470" r="9" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+<circle cx="140" cy="497" r="12" fill="#b91c1c" stroke="#ffffff" stroke-width="2"/>
+<text x="160" y="503" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#b91c1c">rider</text>
+<text x="140" y="529" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#30353b">nodes 23-d · edges 4-d</text>
+<rect x="30" y="635" width="220" height="110" rx="10" fill="#dcf0ec" stroke="#0f766e" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="140.0" y="666.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Ego-motion</text>
+<text x="140.0" y="686.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">6-d × 12 frames</text>
+<text x="140.0" y="706.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">shift, roll, scale,</text>
+<text x="140.0" y="726.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">flow, inlier ratio</text>
+<rect x="285" y="130" width="220" height="80" rx="10" fill="#e4eef3" stroke="#2e6f8e" stroke-width="2"/>
+<text x="395.0" y="166.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Scene encoder</text>
+<text x="395.0" y="186.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">Linear 768→64, GELU</text>
+<rect x="285" y="360" width="220" height="140" rx="10" fill="#fbecd9" stroke="#b45309" stroke-width="2"/>
+<text x="395.0" y="396.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Graph encoder</text>
+<text x="395.0" y="416.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">Linear 23→64</text>
+<text x="395.0" y="436.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">GATv2 × 2 (4 heads,</text>
+<text x="395.0" y="456.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">edge-aware)</text>
+<text x="395.0" y="476.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">[mean ; rider] → 64</text>
+<rect x="285" y="650" width="220" height="80" rx="10" fill="#dcf0ec" stroke="#0f766e" stroke-width="2"/>
+<text x="395.0" y="686.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Ego encoder</text>
+<text x="395.0" y="706.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">MLP 6→64→64</text>
+<polyline points="250,170 285,170" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="505,170 556,170" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="250,430 285,430" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="505,430 556,430" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="250,690 285,690" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="505,690 556,690" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="560" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="577" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="594" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="611" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="628" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="645" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="662" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="679" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="696" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="713" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="730" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<rect x="747" y="161" width="13" height="18" rx="2" fill="#2e6f8e"/>
+<text x="660" y="202" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#30353b">s<tspan dy="5" font-size="72%">1</tspan><tspan dy="-5">&#8203;</tspan> … s<tspan dy="5" font-size="72%">12</tspan><tspan dy="-5">&#8203;</tspan>  (64-d each)</text>
+<rect x="560" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="577" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="594" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="611" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="628" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="645" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="662" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="679" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="696" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="713" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="730" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<rect x="747" y="421" width="13" height="18" rx="2" fill="#b45309"/>
+<text x="660" y="462" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#30353b">g<tspan dy="5" font-size="72%">1</tspan><tspan dy="-5">&#8203;</tspan> … g<tspan dy="5" font-size="72%">12</tspan><tspan dy="-5">&#8203;</tspan></text>
+<rect x="560" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="577" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="594" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="611" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="628" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="645" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="662" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="679" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="696" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="713" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="730" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<rect x="747" y="681" width="13" height="18" rx="2" fill="#0f766e"/>
+<text x="660" y="722" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#30353b">e<tspan dy="5" font-size="72%">1</tspan><tspan dy="-5">&#8203;</tspan> … e<tspan dy="5" font-size="72%">12</tspan><tspan dy="-5">&#8203;</tspan></text>
+<rect x="800" y="370" width="160" height="120" rx="10" fill="#eceef2" stroke="#374151" stroke-width="2"/>
+<text x="880.0" y="406.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Per-frame mix</text>
+<text x="880.0" y="426.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">concat 3 × 64</text>
+<text x="880.0" y="446.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ Linear 64</text>
+<text x="880.0" y="466.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ m<tspan dy="5" font-size="72%">1</tspan><tspan dy="-5">&#8203;</tspan> … m<tspan dy="5" font-size="72%">12</tspan><tspan dy="-5">&#8203;</tspan></text>
+<polyline points="760,170 780,170 780,400 800,400" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="760,430 800,430" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="760,690 780,690 780,460 800,460" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="1000" y="350" width="190" height="160" rx="10" fill="#eceef2" stroke="#374151" stroke-width="2"/>
+<text x="1095.0" y="395.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Temporal</text>
+<text x="1095.0" y="418.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Transformer</text>
+<text x="1095.0" y="438.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">[CLS] + pos. encoding</text>
+<text x="1095.0" y="458.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">2 layers · 4 heads</text>
+<text x="1095.0" y="478.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ summary h</text>
+<polyline points="960,430 1000,430" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="1190,430 1240,430" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<text x="1215" y="420" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#1a1a1a">h</text>
+<rect x="1240" y="110" width="260" height="650" rx="12" fill="#f4f5f7" stroke="#374151" stroke-width="2"/>
+<text x="1370" y="300" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Cross-attention</text>
+<text x="1370" y="323" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">fusion</text>
+<text x="1370" y="352" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">query = h</text>
+<text x="1370" y="374" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">keys / values = the</text>
+<text x="1370" y="396" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">12 tokens of a stream</text>
+<text x="1370" y="450" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">1 block per stream</text>
+<text x="1370" y="470" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">4 heads, residual + FFN</text>
+<rect x="1270" y="150" width="190" height="65" rx="10" fill="#e4eef3" stroke="#2e6f8e" stroke-width="2"/>
+<text x="1365.0" y="179.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Attend · scene</text>
+<text x="1365.0" y="199.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ a<tspan dy="5" font-size="72%">s</tspan><tspan dy="-5">&#8203;</tspan></text>
+<rect x="1270" y="515" width="190" height="65" rx="10" fill="#fbecd9" stroke="#b45309" stroke-width="2"/>
+<text x="1365.0" y="544.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Attend · graph</text>
+<text x="1365.0" y="564.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ a<tspan dy="5" font-size="72%">g</tspan><tspan dy="-5">&#8203;</tspan></text>
+<rect x="1270" y="650" width="190" height="65" rx="10" fill="#dcf0ec" stroke="#0f766e" stroke-width="2"/>
+<text x="1365.0" y="679.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Attend · ego</text>
+<text x="1365.0" y="699.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ a<tspan dy="5" font-size="72%">e</tspan><tspan dy="-5">&#8203;</tspan></text>
+<polyline points="660,158 660,100 1365,100 1365,150" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<path d="M660,472 V547 H772 a8,8 0 0 1 16,0 H1270" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<polyline points="660,732 660,805 1365,805 1365,715" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<text x="1010" y="92" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#5b6470" font-style="italic" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">keys / values</text>
+<polyline points="1460,182 1482,182" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1460,547 1482,547" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1460,682 1482,682" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1482,182 1482,682" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="1482,430 1540,430" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<text x="1555" y="140" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="#1a1a1a">Trainable: 389 K parameters</text>
+<text x="1570" y="168" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">fusion</text>
+<text x="1760" y="168" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">142 K</text>
+<text x="1570" y="190" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">temporal</text>
+<text x="1760" y="190" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">100 K</text>
+<text x="1570" y="212" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">graph enc.</text>
+<text x="1760" y="212" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">78 K</text>
+<text x="1570" y="234" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">scene enc.</text>
+<text x="1760" y="234" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">49 K</text>
+<text x="1570" y="256" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">mix</text>
+<text x="1760" y="256" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">12 K</text>
+<text x="1570" y="278" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">ego enc.</text>
+<text x="1760" y="278" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">5 K</text>
+<text x="1570" y="300" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#30353b">heads</text>
+<text x="1760" y="300" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="end" fill="#30353b">2 K</text>
+<rect x="1540" y="380" width="230" height="100" rx="10" fill="#eceef2" stroke="#374151" stroke-width="2"/>
+<text x="1655.0" y="416.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Concat + MLP</text>
+<text x="1655.0" y="436.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">[h ; a<tspan dy="5" font-size="72%">s</tspan><tspan dy="-5">&#8203;</tspan> ; a<tspan dy="5" font-size="72%">g</tspan><tspan dy="-5">&#8203;</tspan> ; a<tspan dy="5" font-size="72%">e</tspan><tspan dy="-5">&#8203;</tspan>]</text>
+<text x="1655.0" y="456.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ z (64-d)</text>
+<rect x="1540" y="545" width="230" height="110" rx="10" fill="#fde3e3" stroke="#b91c1c" stroke-width="2"/>
+<text x="1655.0" y="586.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Ordinal risk head</text>
+<text x="1655.0" y="606.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">2 logits: P(risk &gt; k)</text>
+<text x="1655.0" y="626.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ safe · caution · danger</text>
+<rect x="1540" y="690" width="230" height="80" rx="10" fill="#fde3e3" stroke="#b91c1c" stroke-width="2"/>
+<text x="1655.0" y="726.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Time-to-event head</text>
+<text x="1655.0" y="746.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">MLP → seconds</text>
+<polyline points="1655,480 1655,545" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="1770,430 1785,430 1785,730 1770,730" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="30" y="840" width="34" height="20" rx="5" fill="#ffffff" stroke="#6b7280" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="74" y="856" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#1a1a1a">pre-computed input</text>
+<rect x="265" y="840" width="34" height="20" rx="5" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="309" y="856" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#1a1a1a">trained layer</text>
+<rect x="500" y="840" width="34" height="20" rx="5" fill="#e4eef3" stroke="#2e6f8e" stroke-width="2"/>
+<text x="544" y="856" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#1a1a1a">scene stream</text>
+<rect x="735" y="840" width="34" height="20" rx="5" fill="#dcf0ec" stroke="#0f766e" stroke-width="2"/>
+<text x="779" y="856" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#1a1a1a">ego-motion stream</text>
+<rect x="970" y="840" width="34" height="20" rx="5" fill="#fbecd9" stroke="#b45309" stroke-width="2"/>
+<text x="1014" y="856" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#1a1a1a">interaction stream</text>
+<rect x="1205" y="840" width="34" height="20" rx="5" fill="#fde3e3" stroke="#b91c1c" stroke-width="2"/>
+<text x="1249" y="856" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="#1a1a1a">outputs</text></svg>

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1255" width="860" height="1255" role="img" aria-label="End-to-end pipeline (A4): video is cached once per video as scene, ego-motion and interaction-graph features, which feed the fusion model; marked collision times become time-to-event labels on 12-frame windows used for training and evaluation."><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3f45"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="8" stroke="#b8bec6" stroke-width="3"/></pattern></defs><rect width="860" height="1255" fill="#ffffff"/><rect x="305" y="15" width="250" height="72" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="430.0" y="47.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Helmet-camera video</text>
+<text x="430.0" y="67.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">raw ride, ~30 fps</text>
+<rect x="15" y="105" width="830" height="420" rx="14" fill="#f7f8fa" stroke="#c9ced6" stroke-width="1.5"/>
+<text x="35" y="134" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#1a1a1a">Per-video feature cache (offline)</text>
+<rect x="30" y="150" width="525" height="70" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="292.5" y="181.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Frame sampling</text>
+<text x="292.5" y="201.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">5 fps, 640×384</text>
+<rect x="580" y="150" width="250" height="70" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="705.0" y="171.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">YOLO26m</text>
+<text x="705.0" y="191.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">ODS-trained, 10 classes</text>
+<text x="705.0" y="211.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">run at 15 fps</text>
+<polyline points="520,87 520,150" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="555,51 705,51 705,150" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="30" y="245" width="250" height="75" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="155.0" y="279.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">ViT-B/16</text>
+<text x="155.0" y="299.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">[CLS] embedding</text>
+<rect x="305" y="245" width="250" height="75" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="430.0" y="279.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Optical flow</text>
+<text x="430.0" y="299.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">LK + RANSAC similarity</text>
+<rect x="580" y="245" width="250" height="75" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="705.0" y="269.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Ego-bike filter</text>
+<text x="705.0" y="289.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">+ ByteTrack at 15 fps</text>
+<text x="705.0" y="309.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">→ keep 5 fps</text>
+<polyline points="155,220 155,245" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="360,220 360,245" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="705,220 705,245" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="580" y="345" width="250" height="70" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="705.0" y="376.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Graph builder</text>
+<text x="705.0" y="396.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">rider node + objects</text>
+<polyline points="705,320 705,345" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="555,300 567,300 567,380 580,380" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<text x="558" y="356" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="end" fill="#5b6470" font-style="italic">affine: remove</text>
+<text x="558" y="377" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="end" fill="#5b6470" font-style="italic">head motion</text>
+<rect x="30" y="440" width="250" height="70" rx="10" fill="#e4eef3" stroke="#2e6f8e" stroke-width="2"/>
+<text x="155.0" y="471.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Scene</text>
+<text x="155.0" y="491.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">768-d per frame</text>
+<rect x="305" y="440" width="250" height="70" rx="10" fill="#dcf0ec" stroke="#0f766e" stroke-width="2"/>
+<text x="430.0" y="471.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Ego-motion</text>
+<text x="430.0" y="491.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">6-d per frame</text>
+<rect x="580" y="440" width="250" height="70" rx="10" fill="#fbecd9" stroke="#b45309" stroke-width="2"/>
+<text x="705.0" y="471.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Interaction graph</text>
+<text x="705.0" y="491.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">nodes 23-d, edges 4-d</text>
+<polyline points="155,320 155,440" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="360,320 360,440" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="705,415 705,440" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="15" y="545" width="830" height="315" rx="14" fill="#f7f8fa" stroke="#c9ced6" stroke-width="1.5"/>
+<text x="390" y="573" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#1a1a1a">Model (per fold × seed)</text>
+<rect x="30" y="590" width="800" height="75" rx="10" fill="#eceef2" stroke="#374151" stroke-width="2"/>
+<text x="430.0" y="624.0" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Fusion model (Figure 2)</text>
+<text x="430.0" y="644.0" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">encoders → per-frame mix → temporal transformer → fusion</text>
+<polyline points="155,510 155,590" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="360,510 360,590" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="705,510 705,590" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="30" y="690" width="385" height="60" rx="10" fill="#fde3e3" stroke="#b91c1c" stroke-width="2"/>
+<text x="222.5" y="716.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Risk class</text>
+<text x="222.5" y="736.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">safe · caution · danger</text>
+<rect x="445" y="690" width="385" height="60" rx="10" fill="#fde3e3" stroke="#b91c1c" stroke-width="2"/>
+<text x="637.5" y="716.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Time-to-event</text>
+<text x="637.5" y="736.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">regression (seconds)</text>
+<polyline points="222,665 222,690" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="637,665 637,690" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="30" y="775" width="800" height="72" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="430.0" y="797.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Training and evaluation</text>
+<text x="430.0" y="817.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">ordinal BCE (class-balanced) + 0.5 · SmoothL1(TTE) · AdamW</text>
+<text x="430.0" y="837.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">best val AUC · thresholds tuned on val · 5 folds × 3 seeds</text>
+<polyline points="222,750 222,775" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="637,750 637,775" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<rect x="15" y="880" width="830" height="330" rx="14" fill="#f7f8fa" stroke="#c9ced6" stroke-width="1.5"/>
+<text x="35" y="908" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="#1a1a1a">Event labelling and window sampling</text>
+<rect x="30" y="925" width="250" height="80" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="155.0" y="951.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Collision times</text>
+<text x="155.0" y="971.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">marked per video</text>
+<text x="155.0" y="991.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">(+ ignore ranges)</text>
+<rect x="305" y="925" width="250" height="80" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="430.0" y="951.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">Window sampling</text>
+<text x="430.0" y="971.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">stride 2 before events,</text>
+<text x="430.0" y="991.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">12 elsewhere; ≤ 40 safe</text>
+<rect x="580" y="925" width="250" height="80" rx="10" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="705.0" y="951.5" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#1a1a1a">5 folds by video</text>
+<text x="705.0" y="971.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">test k, val k+1,</text>
+<text x="705.0" y="991.5" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#30353b">train = rest</text>
+<polyline points="280,965 305,965" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="555,965 580,965" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="705,925 705,847" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+<text x="695" y="916" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="end" fill="#5b6470" font-style="italic">labels + TTE</text>
+<text x="35" y="1042" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="#1a1a1a">Label = time-to-event (TTE) at the window's last frame</text>
+<rect x="50.0" y="164" width="91.2" height="38" fill="#e5e7eb" stroke="#ffffff" stroke-width="1.5"/>
+<text x="95.60000000000002" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a">safe</text>
+<rect x="141.2" y="164" width="91.2" height="38" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<text x="186.80000000000004" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">skip</text>
+<rect x="232.4" y="164" width="182.4" height="38" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
+<text x="323.6" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a">caution</text>
+<rect x="414.8" y="164" width="91.2" height="38" fill="#c0262d" stroke="#ffffff" stroke-width="1.5"/>
+<text x="460.4" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">danger</text>
+<rect x="506.0" y="164" width="304.0" height="38" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<text x="658.0" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">skip 5 s (near miss 1 s)</text>
+<rect x="50.0" y="164" width="760.0" height="38" fill="none" stroke="#9aa1aa" stroke-width="1"/>
+<line x1="141.2" y1="1166" x2="141.2" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
+<text x="141.20000000000005" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">6 s</text>
+<line x1="232.4" y1="1166" x2="232.4" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
+<text x="232.40000000000003" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">4.5</text>
+<line x1="323.6" y1="1166" x2="323.6" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
+<text x="323.6" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">3</text>
+<line x1="414.8" y1="1166" x2="414.8" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
+<text x="414.8" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">1.5</text>
+<line x1="506.0" y1="1166" x2="506.0" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
+<text x="506.0" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">0</text>
+<text x="658.0" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">TTE before the event</text>
+<line x1="506" y1="1065" x2="506" y2="1174" stroke="#b91c1c" stroke-width="3"/>
+<text x="506" y="1059" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#b91c1c">event</text>
+<rect x="239.5" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="251.6" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="263.8" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="276.0" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="288.1" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="300.3" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="312.4" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="324.6" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="336.8" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="348.9" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="361.1" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<rect x="373.2" y="1078" width="10.2" height="27" rx="2" fill="#374151"/>
+<text x="311.44" y="1070" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a">12-frame window (2.4 s)</text>
+<path d="M386.4,1117 H502" fill="none" stroke="#3a3f45" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="518" y="1103" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="#1a1a1a">TTE = 2.0 s → caution</text>
+<rect x="30" y="1225" width="32" height="20" rx="5" fill="#ffffff" stroke="#6b7280" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="70" y="1241" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#1a1a1a">frozen network</text>
+<rect x="200.24" y="1225" width="32" height="20" rx="5" fill="#e4eef3" stroke="#2e6f8e" stroke-width="2"/>
+<text x="240.24" y="1241" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#1a1a1a">scene</text>
+<rect x="297.04" y="1225" width="32" height="20" rx="5" fill="#dcf0ec" stroke="#0f766e" stroke-width="2"/>
+<text x="337.04" y="1241" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#1a1a1a">ego-motion</text>
+<rect x="434.64" y="1225" width="32" height="20" rx="5" fill="#fbecd9" stroke="#b45309" stroke-width="2"/>
+<text x="474.64" y="1241" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#1a1a1a">interaction</text>
+<rect x="580.4" y="1225" width="32" height="20" rx="5" fill="#fde3e3" stroke="#b91c1c" stroke-width="2"/>
+<text x="620.4" y="1241" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#1a1a1a">output</text></svg>

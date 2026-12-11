@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model pipeline figures</title>
+<meta name="claude:search" content="Two thesis figures for a helmet-camera motorcycle accident-risk model: an end-to-end pipeline diagram (feature cache, event labelling, model) and a detailed model architecture diagram. Laid out as large white figure panels with captions, like a paper's figure page.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8edf0);--mut:light-dark(#4a5561,#a9b6bf);--rule:light-dark(#d5dde2,#2a3a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:32px 16px 64px}
+h1{font:600 clamp(30px,4vw,44px)/1.08 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.lead{color:var(--mut);max-width:70ch;margin:0 0 28px}
+figure{margin:0 0 44px;border-top:3px solid #e3120b;padding-top:14px}
+figure img{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--rule);border-radius:6px}
+figcaption{margin-top:12px;max-width:80ch}
+figcaption b{color:#e3120b}
+.files{color:var(--mut);font-size:14px}
+code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Model pipeline figures</h1>
+<p class="lead">Helmet-camera video is turned into three per-frame streams (scene, ego-motion, interaction graph). Marked collision times become time-to-event labels, and a 389 K-parameter fusion model predicts one of three risk classes (safe, caution, danger) and the time to the event.</p>
+
+<figure>
+<img src="fig_pipeline_overview.svg" alt="End-to-end pipeline: per-video feature cache, event labelling and window sampling, and the trained model">
+<figcaption><b>Figure 1.</b> End-to-end pipeline. (A) Each video is processed once. Frames are sampled at 5 fps for the frozen ViT and for optical-flow ego-motion. The detector and tracker run at 15 fps so that track identities stay stable, and the affine head-motion estimate corrects object velocities in the rider-centric graph. (B) Each 12-frame window is labelled by its time-to-event, measured at its last frame. Folds are grouped by video. (C) Three stream encoders, per-frame mixing, a temporal transformer and cross-attention fusion feed a risk head and a time-to-event head.</figcaption>
+</figure>
+
+<figure>
+<img src="fig_model_architecture.svg" alt="Model architecture: per-frame encoders, mixing, temporal transformer, cross-attention fusion and the two output heads">
+<figcaption><b>Figure 2.</b> Model architecture for one 12-frame window. Each stream is encoded frame by frame into 64-d tokens. The mixed tokens are summarised by a temporal transformer into <i>h</i>, which then queries each stream's 12 tokens by cross-attention. The concatenation [<i>h</i>; <i>a<sub>s</sub></i>; <i>a<sub>g</sub></i>; <i>a<sub>e</sub></i>] feeds an ordinal risk head and a time-to-event regression head.</figcaption>
+</figure>
+
+<h2 style="font:600 28px/1.1 'Source Serif 4',Georgia,serif;margin:56px 0 8px">Portrait versions for the printed report</h2>
+<p class="lead">Laid out top to bottom for a legal page (8.5 × 14 in). Placed at the full text width (6–6.5 in), the smallest text prints at about 7 pt.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;align-items:start">
+<figure>
+<img src="fig_pipeline_overview_portrait.svg" alt="Portrait end-to-end pipeline: feature cache, model, and event labelling stacked vertically">
+<figcaption><b>Figure 1 (print).</b> The same pipeline as Figure 1, stacked vertically: feature cache, then the model with its training and evaluation, then event labelling, which supplies the labels.</figcaption>
+</figure>
+<figure>
+<img src="fig_model_architecture_portrait.svg" alt="Portrait model architecture: streams as three columns flowing down into mixing, temporal transformer, fusion and heads">
+<figcaption><b>Figure 2 (print).</b> The same architecture as Figure 2, with the three streams as columns. Each attention block's keys and values are its own stream's 12 tokens.</figcaption>
+</figure>
+</div>
+
+<h2 style="font:600 28px/1.1 'Source Serif 4',Georgia,serif;margin:56px 0 8px">A4 versions for LaTeX</h2>
+<p class="lead">Shorter layouts with slightly larger text, so each one fits an A4 text block with its caption. They are exported as vector PDFs for <code>\includegraphics</code>. Placed at 13–16 cm wide, the smallest text prints at about 7–8.5 pt.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;align-items:start">
+<figure>
+<img src="fig_pipeline_overview_a4.svg" alt="A4 end-to-end pipeline">
+<figcaption><b>Figure 1 (A4).</b> <code>fig_pipeline_overview_a4.pdf</code></figcaption>
+</figure>
+<figure>
+<img src="fig_model_architecture_a4.svg" alt="A4 model architecture">
+<figcaption><b>Figure 2 (A4).</b> <code>fig_model_architecture_a4.pdf</code></figcaption>
+</figure>
+</div>
+
+<p class="files">Source files in <code>accident_risk_prediction/docs/figures/</code>: wide, <code>_portrait</code> (legal) and <code>_a4</code> versions of both figures, each as .svg, .pdf and .png, plus <code>figures_a4.tex</code> with ready-to-paste LaTeX figure blocks.</p>
+</main>
+</body>
+</html>

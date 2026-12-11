@@ -1,0 +1,39 @@
+% Pipeline figures for an A4 LaTeX report.
+% Preamble needs:  \usepackage{graphicx}
+% (and \usepackage{rotating} only for the optional sideways versions at the end)
+%
+% The *_a4.pdf files are vector PDFs sized for a portrait A4 text block. The
+% options below scale each figure to the text width, but never taller than
+% 85% of the text height, so it fits whatever margins the template uses.
+% Smallest text prints at ~7 pt at 13 cm width and ~8.5 pt at 16 cm width.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{figures/fig_pipeline_overview_a4.pdf}
+  \caption{End-to-end pipeline. Each helmet-camera video is processed once into a per-video cache.
+    Frames sampled at 5\,fps feed a frozen ViT (scene embedding) and optical-flow ego-motion
+    estimation. Detection and tracking run at 15\,fps so that track identities stay stable, and the
+    estimated camera motion removes head motion from object velocities in the rider-centric
+    interaction graph. Marked collision times label every 12-frame window by its time-to-event (TTE),
+    measured at the window's last frame. Folds are grouped by video. The fusion model
+    (Figure~\ref{fig:architecture}) predicts the risk class (safe: TTE $\geq$ 6\,s or no event; caution: 1.5--4.5\,s; danger: $<$1.5\,s; 4.5--6\,s skipped) and the TTE.}
+  \label{fig:pipeline}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{figures/fig_model_architecture_a4.pdf}
+  \caption{Model architecture for one 12-frame window (2.4\,s). Each stream is encoded frame by frame
+    into 64-d tokens. The mixed per-frame tokens are summarised by a temporal transformer into $h$,
+    which then queries each stream's 12 tokens by cross-attention. The concatenation
+    $[h; a_s; a_g; a_e]$ feeds an ordinal risk head and a time-to-event regression head.
+    Dashed borders mark pre-computed inputs from frozen networks.}
+  \label{fig:architecture}
+\end{figure}
+
+% --- Optional: the wide versions on their own rotated (landscape) pages -----
+% \begin{sidewaysfigure}
+%   \centering
+%   \includegraphics[width=\textheight,height=0.85\textwidth,keepaspectratio]{figures/fig_pipeline_overview.pdf}
+%   \caption{...}
+% \end{sidewaysfigure}
