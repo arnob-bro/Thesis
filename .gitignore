@@ -27,3 +27,17 @@ accident_risk_prediction/data/annotations/*
 
 # full-length demo renders (hundreds of MB); commit short clips instead
 accident_risk_prediction/figs/*_demo.mp4
+
+# LaTeX build output of the thesis report
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.lof
+report/*.lot
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk
+report/main.pdf

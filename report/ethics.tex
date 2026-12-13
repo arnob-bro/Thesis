@@ -1,0 +1,90 @@
+\chapter{Ethics and Professional Responsibilities}
+\label{chap:ethics}
+
+\section{Introduction/Overview}
+Building an AI system for road safety carries real weight. Even though our thesis is a research prototype, accident risk prediction deals directly with human life and physical safety. If a model misses an oncoming hazard, a rider relying on it could get hurt. On the other hand, if it triggers constant false alarms, people will ignore it or turn it off. Because of this, ethical thinking cannot be treated as paperwork left for the end of a project; it has to shape how we pick data, train models, and report what actually works and what does not.
+
+In Computer Science and Engineering, ethical responsibility also covers honesty in evaluation and respect for the people captured in public data. Machine learning models trained on video can easily hide mistakes behind high overall accuracy, leak test data into training, or ignore road users who are poorly represented in standard datasets. Throughout this thesis, we tried to keep our engineering decisions transparent, honest about limitations, and suited to the real conditions of Bangladeshi roads.
+
+\section{Application of Ethical Principles}
+Our engineering decisions are guided by five core principles: beneficence (doing good), non-maleficence (avoiding harm), autonomy (keeping humans in control), justice (fair treatment of all road users), and explicability (making outputs understandable). Table~\ref{tab:ethical_principles} connects these principles directly to the choices made in this project.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\small
+\captionof{table}{Application of Ethical Principles}
+\label{tab:ethical_principles}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.1cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Engineering Decision} & \textbf{Principle} & \textbf{Justification} \\ \hline
+Fine-tuning YOLO26m on \texttt{ODS\_New} (17 local classes) instead of using COCO weights alone & Justice, Beneficence & A standard COCO detector missed most rickshaws and easy-bikes in our tests. Training on Bangladeshi road classes ensures lower-income and vulnerable road users---such as rickshaw pullers, easy-bike drivers, and pedestrians---are actually seen by the system rather than ignored. \\ \hline
+Fixing data leakage with video-level 5-fold cross-validation and reloading \texttt{best.pt} & Non-maleficence, Explicability & An early version of our pipeline split clips randomly from the same ride, which made test scores look better than they really were. Switching to strict video-level folds prevents overstating safety performance on unseen roads. \\ \hline
+Positioning the system as an early-warning aid, not an automated braking/steering controller & Autonomy, Non-maleficence & Monocular video and approximate looming estimates cannot guarantee LiDAR-level precision. Keeping the system strictly advisory leaves full riding control with the human motorcyclist and avoids unsafe automated intervention. \\ \hline
+Reporting per-class recall (especially Danger), macro-F1, TTE MAE, false alarms per minute, and failure cases & Explicability, Justice & Safe windows outnumber risky ones in driving footage, so plain accuracy hides missed crashes. Reporting Danger-class recall, false-alarm rates, ablations, and known limitations gives an honest picture of where the model still struggles. \\ \hline
+Processing video locally without face recognition or license-plate logging & Non-maleficence, Autonomy & Only bounding boxes, vehicle classes, and motion features are cached. The Streamlit demo app runs locally on the user's machine, so bystanders' footage is never uploaded to external servers or used for tracking individuals. \\ \hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\section{Professional Ethics and Norms}
+To keep our research practice aligned with recognized engineering standards, we followed three professional codes throughout development and report writing. Plagiarism similarity index: \textbf{[insert \%]} (CSE, AUST threshold $\leq 20\%$). Table~\ref{tab:professional_ethics} maps specific clauses from each code to our actions in this project.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\small
+\captionof{table}{Professional Ethics and Norms}
+\label{tab:professional_ethics}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Code} & \textbf{Key Clauses} & \textbf{Application in This Project} \\ \hline
+IEEE Code of Ethics (2020) & I.1 public welfare; I.5 honest claims; II.7 credit/no plagiarism; III.9 fair treatment & Prioritized rider and pedestrian safety by focusing on early-warning anticipation; documented codebase audit flaws and model limits candidly instead of cherry-picking clips; cited all datasets, papers, and open-source frameworks properly. \\ \hline
+ACM Code of Ethics (2018) & 1.2 avoid harm; 1.4 be fair; 1.6 respect privacy; 2.6 work within competence & Avoided deploying untested code on live traffic; included non-motorized local vehicles to prevent perception bias; avoided collecting personally identifiable biometric data; sought regular supervisor guidance when revising our experimental protocol. \\ \hline
+IEB Code of Conduct & Honour and integrity; service to society; honest representation of work & Addressed a pressing local safety issue affecting Bangladeshi motorcyclists; kept experimental logs, configs, and checkpoints reproducible; reported actual capabilities accurately without exaggerating commercial readiness. \\ \hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\section{National and International Laws}
+Since this research was conducted in Bangladesh using local road footage, Bangladeshi laws take precedence, while relevant international privacy principles are also reviewed. Table~\ref{tab:laws_regulations} outlines our compliance across applicable legal frameworks.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\small
+\captionof{table}{National and International Laws}
+\label{tab:laws_regulations}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Law / Regulation} & \textbf{Jurisdiction} & \textbf{Applicability \& Compliance Evidence} \\ \hline
+Cyber Security Ordinance 2025 & Bangladesh & Our system performs offline video analysis with no network intrusion, credential harvesting, or unauthorized access. All datasets and demo uploads remain on local storage, and temporary demo files stay confined to the user's machine. \\ \hline
+Copyright Act, 2000 (\& amendments) & Bangladesh & All software libraries are used under their open-source licenses: PyTorch (BSD-3), PyTorch Geometric (MIT), HuggingFace Transformers (Apache-2.0), OpenCV (Apache-2.0), Streamlit (Apache-2.0), and Ultralytics YOLO (AGPL-3.0, permitted for non-commercial academic research). Public video sources and the \texttt{ODS\_New} dataset are properly attributed and used strictly for non-commercial thesis work. \\ \hline
+Personal Data Protection Act (Draft) & Bangladesh & Follows data minimization and purpose limitation: raw street videos are used solely to extract anonymous object boxes, motion vectors, and scene embeddings. No faces, rider identities, GPS traces, or vehicle registration numbers are stored or linked to individuals. \\ \hline
+GDPR (EU) & International & Not directly applicable because the project processes Bangladeshi road footage locally for academic research in Bangladesh and does not target or collect data from EU residents. Even so, privacy-by-design habits (offline processing and zero biometric profiling) align with its core principles. \\ \hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\section{Diversity and Inclusion}
+Traffic safety tools designed in Bangladesh have to work across a wide range of roads, users, and budgets rather than assuming ideal urban highways or expensive hardware. Table~\ref{tab:diversity_inclusion} records how diversity and inclusion were considered in this work.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\small
+\captionof{table}{Diversity and Inclusion}
+\label{tab:diversity_inclusion}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Dimension} & \textbf{Consideration} & \textbf{Evidence / Mitigation} \\ \hline
+Gender & Fair road-user detection and neutral interface wording. & The detector treats all pedestrians and riders uniformly without collecting or predicting gender attributes, and the demo interface uses plain, gender-neutral terms. Because public Bangladeshi motorcycle vlogs are mostly recorded by male riders, future dataset expansion should intentionally include more female riders and commuters. \\ \hline
+Language (Bangla / English) & Readability for local users who may prefer Bangla or English. & Current documentation and the Streamlit demo interface are in English (standard for CSE academic tools), while visual overlays rely on simple color-coded boxes and numeric counts. Adding Bangla labels and voice alerts is a straightforward next step before any public rider release. \\ \hline
+Accessibility & Avoiding reliance on color alone and supporting structured review. & In the demo app, every colored bounding box is paired with a text class label, track ID, and confidence score, and all results can be exported as structured CSV files readable by screen readers or spreadsheet tools. \\ \hline
+Region / Socio-economic & Coverage beyond wealthy urban areas and keeping hardware costs realistic. & The \texttt{ODS\_New} dataset covers both city and rural/utility vehicles (such as bhotbhotis, power tillers, and wheelbarrows) under sunny, rainy, and foggy weather. The system uses ordinary camera footage instead of costly LiDAR/radar, runs completely offline with zero internet bandwidth needed, and includes frame-skipping options so users without a high-end GPU can still run it. \\ \hline
+\end{tabularx}
+\end{minipage}

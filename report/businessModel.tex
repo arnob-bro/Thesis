@@ -1,0 +1,167 @@
+\chapter{Business Model and Commercialization}
+\label{chap:business_model}
+\raggedbottom
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\section{Introduction and Market Context}
+Over the past decade, driver-assistance technology has moved rapidly from experimental autonomous cars into everyday commercial vehicles. Features such as forward collision warning, blind-spot monitoring, and automated emergency braking are now standard across mid-range passenger cars in Europe, North America, and East Asia. Until recently, motorcycles were largely left out of this shift because two-wheelers lean during turns, offer limited mounting space, and expose sensors to vibration and weather. That gap is now closing quickly. The global motorcycle Advanced Driver Assistance Systems (ADAS) market reached USD 311.05 million in 2025 and is projected to grow from USD 383.06 million in 2026 to USD 1,447.01 million by 2034, at an annual growth rate of 18.1\% \cite{fbi2026moto_adas}.
+
+Major motorcycle manufacturers and automotive suppliers have already begun shipping rider-assistance platforms. BMW Motorrad introduced its \textit{Riding Assistant} on the R 1300 RT and 2026 R 1300 GS Adventure, combining radar-based Front Collision Warning, Active Cruise Control, and Lane Change Warning \cite{fbi2026moto_adas, bmw2026riding_assistant}. At EICMA 2026, Honda unveiled \textit{Honda SENSING RIDE} for its 2027 CRF1150L Africa Twin Adventure Sports, adding Forward Collision Warning, Emergency Brake Assist, and Rear Collision Warning \cite{honda2026sensing_ride}. Likewise, Bosch supplies multi-generation Advanced Rider Assistance System (ARAS) radar platforms adopted by Ducati (2026 Multistrada V4 Rally) and KTM (1390 Super Adventure S EVO) \cite{bosch2026eicma, fbi2026moto_adas}. On the aftermarket side, startups such as Ride Vision have demonstrated that compact wide-angle cameras paired with edge computer vision can deliver collision alerts to everyday two- and three-wheelers without radar hardware \cite{ridevision2026}.
+
+In Bangladesh, however, intelligent rider-assistance technology is still at an entry-level stage. Yet the local need is far more acute than in Western markets. According to the Bangladesh Road Transport Authority (BRTA), 289,830 new motorcycles were registered nationwide in 2025 alone—a 10.3\% rebound over 2024—including 100,224 registrations in Dhaka \cite{brta2026ceic}. At the same time, Road Safety Foundation (RSF) records show 16,065 motorcycle crashes between 2020 and July 2026, causing 15,712 deaths and 14,143 injuries, with motorcyclists accounting for roughly 38\% to 40\% of all road fatalities in 2025 \cite{rsf2026tbs, rsf2026data}. Almost all motorcycles on Bangladeshi roads are budget-sensitive 100cc to 165cc commuter bikes used by daily riders, ride-sharing captains, and last-mile delivery workers. Expensive radar suites built for European 1300cc touring bikes are completely out of reach for this market.
+
+This mismatch creates a practical opening for a locally built business model. Rather than copying luxury Western motorcycle hardware, our system commercializes a camera-only, Bangladesh-trained hazard anticipation platform designed specifically for dense South Asian traffic.
+
+\section{Local Competitive Advantage: The South Asian Perception Moat}
+A common question when evaluating local artificial intelligence startups is why global automotive leaders cannot simply ship their existing rider-assistance software into Bangladesh. Our experimental findings in Chapter~\ref{chap:exp_results} provide a clear technical answer: perception models built for lane-disciplined Western roads fail when exposed to South Asian street composition.
+
+In Bangladesh, motorcyclists share narrow, unmarked carriageways with non-standard vehicles that rarely appear in international training benchmarks such as COCO or KITTI. These include pedal rickshaws, battery-operated easy-bikes, compressed natural gas (CNG) auto-rickshaws, human haulers (legunas), hand-pulled vans, and wheelbarrows. In our baseline evaluation on Bangladeshi traffic scenes, a strong COCO-pretrained detector (\texttt{YOLO26x}) located only 19.8\% of rickshaws, 31.6\% of easy-bikes, and 5.1\% of wheelbarrows. Any collision-warning system built on an off-the-shelf Western detector would remain effectively blind to a large portion of the vehicles surrounding a Bangladeshi rider.
+
+Our venture builds its core defensible advantage—its perception moat—around four technical assets established in this thesis:
+\begin{itemize}
+    \item \textbf{Bangladesh-Native Road-User Detection:} Fine-tuning \texttt{YOLO26m} on local street imagery (\texttt{ODS\_New}) achieves 0.83 mAP@50 across 17 local traffic classes while mapping reliably into 10 operational risk groups.
+    \item \textbf{Interaction-Graph Reasoning for Non-Lane Traffic:} In chaotic mixed traffic, risk does not depend on lane markings. Our rider-centric GATv2 graph captures closing speed, angular bearing, and optical looming directly between the rider and surrounding road users, driving our core predictive accuracy.
+    \item \textbf{Camera-Only Affordability and Low Compute Footprint:} Eliminating radar and LiDAR cuts hardware cost drastically. Our regularized fusion model contains only $0.39\text{ M}$ trainable parameters and runs a single window in $4.6\text{ ms}$ ($0.18\text{ ms}$ batched) on a mid-range GPU, while \texttt{YOLO26m + ByteTrack} sustains $\approx 27\text{ fps}$ on 1080p video.
+    \item \textbf{Local Data Flywheel and Offline Privacy:} Every new partner fleet or annotated ride expands our proprietary corpus of Bangladeshi near-misses and loss-of-control events. Moreover, because inference can run locally without uploading raw rider footage or audio to external servers, enterprise clients can adopt the tool with minimal privacy exposure.
+\end{itemize}
+
+\section{Value Proposition and Phased Commercialization Roadmap}
+A realistic business plan must match its product claims to current technical maturity. In whole-video evaluation (Chapter~\ref{chap:exp_results}), our model already warns of 81.2\% of upcoming safety-critical events an average of $3.45\text{ s}$ before onset—cutting false alarms by two-thirds compared to physical looming rules ($5.48$ versus $16.84$ false alarms per minute). However, roughly five false alarms per minute is still too frequent for a live audio buzzer inside a commuter's helmet, as constant beeping causes rider annoyance and leads users to turn the system off.
+
+Instead of waiting years to launch a finished consumer helmet pod, our business model follows a \textbf{three-phase commercialization roadmap} that generates early revenue where current performance is immediately valuable, while funding the engineering work needed for real-time edge deployment (Table~\ref{tab:phased_roadmap}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Three-Phase Commercialization Roadmap Aligned with Technical Readiness}
+\label{tab:phased_roadmap}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{3.9cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Phase \& Horizon} & \textbf{Product Offering} & \textbf{Primary Customers} & \textbf{Technical Milestone Enabled} \\ \hline
+\textbf{Phase 1} (Months 1--12) & Offline / Post-Ride Fleet Safety Analytics \& Risk Scoring Platform & Ride-sharing platforms, delivery fleets, corporate bike fleets, insurers & Uses current causal risk timeline and local processing; collects large labeled near-miss dataset across cities. \\ \hline
+\textbf{Phase 2} (Months 12--24) & Aftermarket Handlebar / Helmet Camera Pod with Real-Time Visual/Haptic Alerts & Individual commuters, highway touring riders, gig-economy captains & Reduces false alarms below $0.5\text{ /min}$ via expanded data, temporal smoothing, and INT8 edge quantization. \\ \hline
+\textbf{Phase 3} (Months 24--48) & Embedded Perception SDK \& Regional OEM Licensing & Local/regional 2-wheeler assemblers (BD, India, Nepal, SE Asia) & Integrates lightweight perception models into factory instrument clusters and smart helmets. \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Phase 1: B2B Post-Ride Risk Analytics and Insurance Telematics}
+In Phase 1, the product operates as a software platform rather than a real-time alarm. Commercial fleets already face high costs from motorcycle accidents, medical claims, bike repairs, damaged parcels, and rider turnover. Using low-cost handlebar or helmet action cameras, riders record shift footage; at the end of a shift (or over Wi-Fi at a depot), our software automatically scans hours of video, flags high-risk near-miss segments, generates a per-rider safety score, and opens our synchronized risk-playback timeline for fleet managers to review only the few seconds that matter. Even with a moderate false-alarm rate, automated video triage saves managers from manually watching hours of riding footage while providing objective evidence for coaching and insurance claim verification.
+
+\subsection{Phase 2: Affordable Real-Time Edge Rider-Assistance Module}
+Data gathered during Phase 1 fleet pilots—spanning rain, night riding, highways, and regional roads—allows the detector and graph model to be retrained and distilled into quantized edge weights (such as ONNX/TensorRT on a compact ARM or NPU module). In Phase 2, the company introduces a weather-sealed aftermarket camera unit priced for the Bangladeshi commuter market, paired with subtle mirror-mounted LED indicators or handlebar vibration alerts rather than distracting audio alarms.
+
+\subsection{Phase 3: Regional SDK and Two-Wheeler OEM Licensing}
+Traffic conditions in Bangladesh closely resemble those across India, Pakistan, Nepal, Sri Lanka, Indonesia, and Vietnam. Once proven locally, the perception stack (local vehicle detector + interaction-graph risk engine) can be licensed as a software development kit (SDK) to regional motorcycle assemblers, helmet manufacturers, and connected-vehicle dashcam brands seeking South Asian traffic coverage without building a dataset from scratch.
+
+\section{Target Customer Segments}
+The business model serves four concrete customer groups in Bangladesh, prioritized by willingness to pay and ease of deployment:
+\begin{enumerate}
+    \item \textbf{Ride-Sharing and Last-Mile Delivery Fleets:} Platforms such as Pathao (which operates over 100,000 registered vehicles across ride-sharing, food, parcel, and e-commerce logistics in more than 50 cities \cite{pathao2026wiki}), Uber Moto, Foodpanda, Chaldal, and national parcel couriers rely heavily on motorcycle riders. Providing safety monitoring lowers accident downtime, strengthens platform safety branding, and supports structured rider training.
+    \item \textbf{General Insurance and Micro-Insurance Providers:} Local insurers offering motorcycle coverage and ride-sharing trip insurance struggle with fraudulent claims and lack behavioral risk data. Usage-based insurance (UBI) risk scores derived from near-miss frequency allow insurers to reward safer riders with lower premiums while verifying crash liability with timestamped video logs.
+    \item \textbf{Local Motorcycle Assemblers and Helmet Brands:} Domestic assemblers and distributors of high-volume 100cc--165cc motorcycles (such as Runner Automobiles, Walton, Bajaj, TVS, Hero, and Yamaha distributors in Bangladesh) compete fiercely on features. Offering an optional factory-fitted or dealer-installed smart camera safety pack differentiates mid-tier models as safety awareness grows.
+    \item \textbf{Everyday Commuters, Moto-Vloggers, and Highway Riders:} Bangladesh has an active community of daily commuters and inter-city touring riders who already purchase action cameras and intercom headsets. An affordable camera unit that doubles as an accident-evidence dashcam and early-warning assistant fits directly into their existing buying habits.
+\end{enumerate}
+
+\section{Business Model Canvas}
+To summarize how the venture creates, delivers, and captures value in the Bangladeshi market, Table~\ref{tab:bmc} maps all nine building blocks of the Business Model Canvas.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Business Model Canvas for the Bangladesh-Native Motorcycle Risk Anticipation Platform}
+\label{tab:bmc}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Canvas Block} & \textbf{Bangladesh-Focused Operational Design} \\ \hline
+\textbf{Key Partners} & Ride-sharing and delivery operators (Pathao, courier fleets); general insurance providers; local motorcycle dealers and helmet retailers; electronics/camera ODMs for rugged enclosures; BRTA and road-safety NGOs (e.g., Road Safety Foundation) for awareness pilots. \\ \hline
+\textbf{Key Activities} & Expanding and annotating Bangladeshi mixed-traffic video data; continuous retraining of local vehicle detectors and GATv2 risk models; edge quantization and false-alarm reduction; maintaining fleet analytics dashboards and mobile/desktop apps; B2B pilot onboarding. \\ \hline
+\textbf{Key Resources} & Proprietary annotated Bangladeshi helmet-POV dataset (172+ rides and growing); trained 17-class local detector (\texttt{YOLO26m}) and lightweight $0.39\text{ M}$-parameter fusion weights; causal playback and Streamlit inspection tooling; engineering team with computer vision and embedded systems expertise. \\ \hline
+\textbf{Value Propositions} & \textbf{For Fleets:} Automated near-miss auditing, lower crash downtime, targeted rider coaching, and objective incident evidence. \textbf{For Insurers:} Behavioral risk scoring and fraud-resistant crash clips. \textbf{For Riders:} Affordable camera-only early collision warnings built specifically for rickshaws, CNGs, easy-bikes, and buses. \\ \hline
+\textbf{Customer Relationships} & Dedicated onboarding and monthly safety review reports for B2B fleet managers; automated API support for insurers; community-driven rider groups, app notifications, and dealer warranty support for individual motorcyclists. \\ \hline
+\textbf{Channels} & Direct B2B enterprise sales to logistics, delivery, and insurance executives; partnerships with motorcycle showrooms and helmet shops in Dhaka, Chattogram, and Sylhet; digital channels (Facebook biker communities, YouTube moto-vloggers, and local tech expos). \\ \hline
+\textbf{Customer Segments} & (1) Ride-sharing and delivery fleets; (2) Motor and trip insurance providers; (3) Local motorcycle assemblers and accessory distributors; (4) Urban commuters and highway touring riders. \\ \hline
+\textbf{Cost Structure} & GPU cloud/workstation compute for model training and batch video processing; data annotation and multi-annotator QA staff; embedded hardware prototyping and camera sourcing (Phase 2); software engineering salaries; B2B pilot support and marketing. \\ \hline
+\textbf{Revenue Streams} & B2B SaaS per-rider monthly analytics fees; insurance API licensing and risk-scoring per-policy fees; Phase 2 aftermarket hardware sales bundled with companion app subscriptions; Phase 3 regional perception SDK licensing royalties. \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Revenue Streams and Pricing Strategy}
+Because purchasing power in Bangladesh differs sharply between enterprise buyers and individual commuters, the business uses a tiered pricing structure denominated in Bangladeshi Taka (BDT) alongside USD equivalents for regional partners:
+\begin{itemize}
+    \item \textbf{B2B Fleet Safety SaaS (Phase 1 Primary Revenue):} Logistics, courier, and ride-sharing fleets pay a monthly software subscription of \textbf{BDT 250--400 ($\approx$ USD 2--3.50) per active monitored rider}. For a mid-sized regional courier fleet of 500 riders, this generates BDT 1.25--2.00 lakh per month while costing far less than a single serious motorcycle crash claim or vehicle replacement.
+    \item \textbf{Insurance Telematics and Claims API:} Partner insurers pay either a per-policy behavioral scoring fee (\textbf{BDT 30--50 per active monthly policy}) or an annual enterprise API license to ingest automated near-miss indices and verified incident clips during claim adjudication.
+    \item \textbf{Aftermarket Hardware + Companion Subscription (Phase 2):} A rugged, handlebar- or helmet-mounted smart camera pod targeted at a retail price of \textbf{BDT 6,500--9,500 ($\approx$ USD 55--80)}—competitive with standard consumer action cameras in Bangladesh—paired with an optional \textbf{BDT 150/month} cloud backup and trip-analytics plan while keeping core local safety alerts free of monthly lock-in.
+    \item \textbf{OEM and Regional SDK Licensing (Phase 3):} Per-unit software royalties (USD 3--8 per shipped device) or annual technology licensing agreements with two-wheeler assemblers and smart-helmet brands expanding across South and Southeast Asia.
+\end{itemize}
+
+\section{Competitive Landscape}
+Table~\ref{tab:competitive_landscape} compares our proposed platform against three existing categories: luxury OEM radar systems (BMW, Honda, Bosch), international aftermarket camera ADAS (Ride Vision), and local GPS vehicle trackers currently sold in Bangladesh.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Competitive Comparison Across Global Motorcycle ADAS and Local Bangladesh Solutions}
+\label{tab:competitive_landscape}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Dimension} & \textbf{OEM Radar ARAS (BMW / Honda / Bosch)} & \textbf{Aftermarket Camera ADAS (Ride Vision)} & \textbf{Local GPS Trackers (BD Market)} & \textbf{Proposed Platform (This Thesis)} \\ \hline
+\textbf{Hardware Stack} & Front/rear millimeter-wave radar + ECU & Dual wide-angle cameras + edge unit & GPS + GSM cellular module & Single monocular camera (no radar/LiDAR) \\ \hline
+\textbf{Target Bikes} & Premium 1000cc--1390cc touring/adventure bikes & Global mid-to-large motorcycles \& scooters & Any local bike or delivery fleet & 100cc--165cc commuters \& commercial fleets \\ \hline
+\textbf{Local BD Vehicle Detection} & Not trained for rickshaws, easy-bikes, CNGs & General global traffic classes & None (no visual perception) & \textbf{17 local BD classes (0.83 mAP@50)} \\ \hline
+\textbf{Non-Lane Traffic Reasoning} & Designed for marked highways & Moderate urban support & Location/speed alerts only & \textbf{Rider-centric GATv2 interaction graph} \\ \hline
+\textbf{Pre-Collision Anticipation} & Real-time FCW, ACC, blind-spot warning & Real-time FCW, overtake, blind-spot alerts & None (post-event tracking only) & 81.2\% recall, $3.45\text{ s}$ mean TTA (offline now; edge in Phase 2) \\ \hline
+\textbf{Affordability in BD} & Very low (bundled in USD 20,000+ bikes) & Moderate-low (USD 350--500+ imported) & High (BDT 3,000--6,000) & \textbf{High (SaaS now; BDT 6.5k--9.5k target pod)} \\ \hline
+\end{tabularx}
+\end{table}
+
+As Table~\ref{tab:competitive_landscape} illustrates, no existing product simultaneously addresses visual pre-collision anticipation, Bangladeshi road-user diversity, and local affordability. Local GPS trackers only report speeding or theft after the fact; global OEM radar platforms cost more than an entire Bangladeshi commuter motorcycle; and international camera systems are neither priced for local gig workers nor trained on South Asian mixed traffic.
+
+\section{Cost Structure, Go-to-Market Strategy, and Feasibility}
+
+\subsection{Initial Cost Structure (12-Month Phase 1 Pilot)}
+Because Phase 1 is software-first and runs on commodity cameras and existing workstation/cloud GPUs, upfront capital requirements remain lean compared to hardware-first mobility startups:
+\begin{itemize}
+    \item \textbf{Data Collection and Multi-Annotator QA ($\approx$ 25\% of budget):} Hiring trained annotators to expand the corpus from 172 rides to 1,000+ rides across Dhaka, Chattogram, Rajshahi, and national highways, including night and monsoon footage, while auditing inter-annotator agreement.
+    \item \textbf{Engineering and ML Development ($\approx$ 40\% of budget):} Two to three core engineers focused on false-alarm suppression, temporal post-processing, web dashboard development for fleet managers, and edge model quantization.
+    \item \textbf{Compute and Storage Infrastructure ($\approx$ 15\% of budget):} Local GPU server (e.g., dual RTX-class GPUs) or cloud batch processing for training and depot-level video ingestion.
+    \item \textbf{Pilot Hardware Kits and Operations ($\approx$ 20\% of budget):} Supplying 50--100 off-the-shelf handlebar/helmet cameras for initial B2B fleet trials, sales outreach, legal compliance, and customer support.
+\end{itemize}
+
+\subsection{Go-to-Market Strategy}
+Entry into the Bangladesh market follows three disciplined steps:
+\begin{enumerate}
+    \item \textbf{Paid Pilot with One Logistics or Delivery Fleet (Months 1--6):} Partner with a Dhaka-based e-commerce courier or corporate delivery fleet (50--100 riders) for a 90-day pilot. Deliver weekly automated near-miss digests and risk-hotspot maps of Dhaka routes to prove measurable reductions in risky riding incidents.
+    \item \textbf{Insurance and Ride-Sharing Expansion (Months 6--12):} Use verified pilot results to pitch trip-insurance providers and major ride-sharing platforms. Offer an automated claim-verification and rider-scoring API integrated into existing fleet apps.
+    \item \textbf{Consumer Aftermarket Launch via Biker Communities (Year 2):} Once false alarms are reduced through the expanded dataset and edge quantization, launch the Phase 2 hardware pod through trusted Bangladeshi moto-vloggers, riding clubs, and authorized motorcycle dealerships.
+\end{enumerate}
+
+\subsection{Unit Economics Intuition}
+Because inference for a 1-hour ride at 5 FPS requires roughly 18,000 windows, our batched fusion model ($0.18\text{ ms}$ per window) processes an entire hour of riding in just a few seconds of GPU time, while cached \texttt{YOLO26m} feature extraction runs near real time on a single mid-range GPU. Consequently, variable compute cost per monitored rider stays well under BDT 30--50 per month at scale, leaving healthy gross margins (above 70\% on B2B SaaS subscriptions) to reinvest in edge hardware development and regional expansion.
+
+\section{Key Business Risks, Regulatory Considerations, and Mitigation}
+Commercializing road-safety AI in Bangladesh carries practical operational and regulatory risks that must be managed early:
+\begin{itemize}
+    \item \textbf{False-Alarm Fatigue:} Deploying live audio alerts prematurely at $5.48\text{ false alarms/min}$ would erode user trust. \textit{Mitigation:} Begin strictly with Phase 1 post-ride fleet analytics and require validated edge false-alarm rates below $0.5\text{ /min}$ before releasing live rider warnings.
+    \item \textbf{Weather, Dust, and Vibration Durability:} Helmet and handlebar cameras in Bangladesh face heavy monsoon rain, dust, extreme heat, and rough rural roads. \textit{Mitigation:} Source IP67-rated enclosures, electronic image stabilization, and night/rain training data during Phase 1 pilots.
+    \item \textbf{Data Privacy and Public Footage Compliance:} Recording public streets raises privacy concerns regarding pedestrians, license plates, and audio. \textit{Mitigation:} Strip audio at capture, process video locally on-premise or on-device wherever possible (following the offline architecture already built into our Streamlit tool), and blur faces and number plates before storing any cloud analytics clips.
+    \item \textbf{Rider Adoption Resistance:} Gig-economy riders may view safety cameras as intrusive surveillance. \textit{Mitigation:} Frame the tool around rider protection—offering automated crash-evidence protection against false blame in road disputes alongside positive insurance discounts or safety bonuses rather than punitive penalties.
+    \item \textbf{Regulatory Alignment:} Coordinate early with BRTA road-safety initiatives and national digital transport policies to ensure aftermarket camera mounts comply with helmet safety standards and local traffic regulations.
+\end{itemize}
+
+\section{Summary}
+While global motorcycle leaders such as BMW Motorrad, Honda, and Bosch have validated commercial demand for motorcycle ADAS, their radar-heavy platforms target high-displacement luxury motorcycles on Western roads and overlook South Asian mixed traffic. Bangladesh's rapidly growing motorcycle fleet and high fatality burden demand a fundamentally different approach: affordable, camera-only perception trained natively on local road users such as rickshaws, CNG auto-rickshaws, and easy-bikes. By launching first with B2B post-ride fleet safety analytics and insurance telematics—matched honestly to our current model's performance—and using the resulting data flywheel to transition into real-time edge hardware and regional South Asian OEM licensing, this thesis lays out a practical, capital-efficient path from academic research to real-world road safety impact.

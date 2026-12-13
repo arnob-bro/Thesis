@@ -1,0 +1,357 @@
+\chapter{Experiments and Results}
+\label{chap:exp_results}
+\raggedbottom
+\graphicspath{{inputs/}{./}}
+\DeclareGraphicsExtensions{.png,.jpg,.jpeg,.pdf}
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\section{Introduction/Overview}
+This chapter presents the empirical evaluation of our multimodal helmet-POV accident risk anticipation framework on Bangladeshi motorcycle riding footage. All experiments follow a strict leakage-free validation protocol: every hyperparameter, model checkpoint, class decision threshold, and whole-video alarm threshold is selected exclusively on validation folds, while held-out test folds are used strictly for final reporting \cite{arnob2026thesisrepo}.
+
+We evaluate the system across six dimensions:
+\begin{enumerate}
+    \item \textbf{Bangladesh Road-User Detector Benchmarking:} Evaluating the 17-class \texttt{ODS\_New}-trained YOLO26m detector against COCO-pretrained YOLO26x and measuring 1080p video throughput.
+    \item \textbf{Window-Level and Whole-Video Anticipation Comparison:} Comparing our full multimodal model against six non-learned and learned baselines across 5 video-level folds $\times$ 3 random seeds (15 runs per method).
+    \item \textbf{Paired Statistical Significance Testing:} Assessing gains via 10,000-resample bootstrap 95\% confidence intervals and Holm-corrected two-sided Wilcoxon signed-rank tests.
+    \item \textbf{Ablation and Class-Granularity Analysis:} Isolating which input modalities carry predictive signal and quantifying the transition from the archived 4-class setup to the final 3-class formulation.
+    \item \textbf{Validation Threshold Calibration, TTE Regression, and Latency:} Analyzing how validation-tuned thresholds resolve middle-class recall collapse and reporting inference cost.
+    \item \textbf{Sustainability, Ethics, and Limitations:} Discussing United Nations Sustainable Development Goals (SDGs), privacy safeguards, and key threats to validity.
+\end{enumerate}
+
+\section{Experimental Setup and Evaluation Protocol}
+
+\subsection{Dataset Summary and Cross-Validation Design}
+All risk-anticipation experiments are conducted on our curated Bangladeshi helmet-POV dataset comprising \textbf{172 usable riding videos} (\textbf{6.8 hours} of footage; 71 safe-only videos and 101 videos containing safety-critical incidents) with \textbf{751 annotated events}: \textbf{631 near-misses (84\%)}, \textbf{102 loss-of-control incidents (14\%)}, and \textbf{18 collisions (2\%)}. Under causal 2.4-second windowing at 5 FPS, the corpus yields \textbf{6,784 sequences}: \textbf{3,118 Safe (46\%)}, \textbf{2,224 Caution (33\%)}, and \textbf{1,442 Danger (21\%)}. For dense whole-video anticipation evaluation, every test video is scored at every sampled frame (one window every $0.2\text{ s}$), covering \textbf{421 scoreable pre-event lead-ups} and \textbf{205 minutes} of safe riding across the five test folds.
+
+Videos are partitioned strictly by ride into \textbf{5 stratified folds} (\texttt{seed = 42}). In fold run $k \in \{0,1,2,3,4\}$, Fold $k$ serves as the unseen test set, Fold $(k+1)\bmod 5$ serves as the validation set, and the remaining three folds form the training set. Every trainable model is trained across all 5 folds with \textbf{3 random seeds} (\texttt{42, 1, 2}), yielding \textbf{15 paired runs per configuration} reported as $\text{mean} \pm \text{standard deviation}$.
+
+\subsection{Validation-Only Model and Threshold Selection}
+To prevent test-set leakage, all design and operating-point decisions are fixed on validation data:
+\begin{itemize}
+    \item \textbf{Regularized Architecture ($0.39\text{ M}$ Trainable Parameters):} Hidden dimension $d_{\text{model}} = 64$, dropout $0.4$, learning rate $10^{-4}$ (AdamW with weight decay $0.01$, cosine schedule, batch size 32, up to 60 epochs, early stopping patience 12), and checkpoint selection by highest \textbf{validation ROC-AUC}. These settings were selected on 5-fold validation metrics during the earlier 4-class phase over an initial $d_{\text{model}} = 128$, dropout $0.2$, $\text{lr} = 3\times 10^{-4}$ configuration that overfitted at epoch 1.
+    \item \textbf{Ordinal Class Thresholds ($t_1, t_2$):} Because the ordinal head predicts cumulative probabilities $P(\text{risk} \ge 1)$ and $P(\text{risk} \ge 2)$, \path{tools/tune_thresholds.py} grid-searches $t_1, t_2 \in [0.05,\, 0.95]$ (step $0.025$) on the validation fold to maximize Macro-F1, then applies those thresholds unchanged to test.
+    \item \textbf{Whole-Video Alarm Threshold:} Defining the continuous alarm score as $P(\text{risk} \ge \text{Caution})$, the alarm threshold is set to the highest value on validation achieving at least $80\%$ validation event recall.
+    \item \textbf{Baseline Fairness:} Every baseline undergoes the identical training and validation-tuning pipeline. For the physical looming rule, \texttt{min\_height} was raised once from $0.04$ to $0.08$ of frame height ($31\text{ px}$ at $640\times 384$, preventing $1\text{ px}$ box jitter from producing false $\tau \approx 3.2\text{ s}$ alarms) \textit{before} inspecting any main-model results and was never adjusted thereafter.
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+We evaluate performance at two complementary levels:
+\begin{enumerate}
+    \item \textbf{Sampled Window-Level Metrics (6,784 Windows):}
+    \begin{itemize}
+        \item \textbf{Macro-F1 (Primary Metric):} Unweighted mean of per-class F1 across \textit{Safe}, \textit{Caution}, and \textit{Danger}.
+        \item \textbf{ROC-AUC:} Threshold-independent macro one-vs-rest area under the ROC curve.
+        \item \textbf{Accuracy \& Risky Recall:} Overall classification accuracy and recall across combined risky classes (\textit{Caution} + \textit{Danger} predicted as non-\textit{Safe}).
+        \item \textbf{Ordinal MAE ($\downarrow$) \& TTE MAE ($\downarrow$):} Mean absolute class distance ($0 = \text{exact}$, $2 = \text{Safe}\leftrightarrow\text{Danger}$) and continuous Time-to-Event regression error in seconds on risky windows.
+    \end{itemize}
+    \item \textbf{Dense Whole-Video Anticipation Metrics (421 Events, 205 Safe Minutes):}
+    \begin{itemize}
+        \item \textbf{Event Recall \& Mean TTA:} Share of scoreable events warned about at least once inside the 6-second pre-event window, and average Time-to-Accident (lead time in seconds from first alarm onset to event onset on detected events).
+        \item \textbf{False Alarms / Min ($\downarrow$):} Number of distinct alarm \textit{onsets} per minute of safe riding.
+        \item \textbf{Average Precision (AP):} Area under the precision--recall curve of the continuous alarm score across risky vs. safe windows.
+    \end{itemize}
+\end{enumerate}
+
+\section{Bangladesh Road-User Detector Evaluation}
+Before evaluating temporal risk anticipation, we benchmarked our fine-tuned 17-class Bangladeshi detector (\texttt{YOLO26m} trained on \texttt{ODS\_New} with 50-frame block-level splits, evaluated via \path{tools/detector/evaluate_detector.py} at confidence $0.25$) against the COCO-pretrained \texttt{YOLO26x} baseline on the held-out \texttt{ODS\_New} test split.
+
+The test split contains 1,750 images and 8,410 boxes; training ran for 96 epochs (early-stopped) and the best checkpoint was chosen on the validation split, so test figures are unbiased. Over all 17 classes the fine-tuned \texttt{YOLO26m} reaches a test \textbf{mAP@50 of 0.827} and \textbf{mAP@50--95 of 0.625} (precision 0.810, recall 0.761). At the pipeline's operating confidence of $0.25$, 86.2\% of all test objects receive a box of some class, which is what the downstream interaction graph depends on.
+
+Table~\ref{tab:detector_groups} reports accuracy for the 10 risk-pipeline groups, where confusions inside a group (e.g., Car vs.\ MPV) no longer count. Nine of the ten groups reach an AP@50 between 0.78 and 0.93; \texttt{pedestrian} is clearly the weakest group (AP@50 0.550, recall 66.6\%), because pedestrians are small, often partly occluded, and easily confused with riders and passengers.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Fine-Tuned \texttt{YOLO26m} Test Accuracy on the 10 Risk-Pipeline Groups (\texttt{ODS\_New} Test Split, Recall at Confidence 0.25)}
+\label{tab:detector_groups}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{2.0cm}|}
+\hline
+\textbf{Pipeline Group} & \textbf{Detector Classes} & \textbf{Boxes} & \textbf{AP@50} & \textbf{Recall} \\ \hline
+\texttt{car} & Car, MPV & 1,298 & 0.900 & 87.8\% \\ \hline
+\texttt{motorcycle} & Motorbike & 815 & 0.817 & 81.1\% \\ \hline
+\texttt{bicycle} & Bicycle & 305 & 0.879 & 86.9\% \\ \hline
+\texttt{pedestrian} & Pedestrian & 1,145 & 0.550 & 66.6\% \\ \hline
+\texttt{bus} & Bus, Leguna & 775 & 0.911 & 88.1\% \\ \hline
+\texttt{truck} & Pickup, Truck, Van & 834 & 0.780 & 77.5\% \\ \hline
+\texttt{rickshaw} & Rickshaw, ShoppingVan & 1,294 & 0.896 & 91.9\% \\ \hline
+\texttt{cng} & CNG & 1,170 & 0.921 & 89.1\% \\ \hline
+\texttt{easy\_bike} & Easybike & 408 & 0.904 & 91.2\% \\ \hline
+\texttt{slow\_vehicle} & Bhotbhoti, PowerTiller, Wheelbarrow & 366 & 0.928 & 87.7\% \\ \hline
+\multicolumn{3}{|r|}{\textbf{Mean over groups}} & \textbf{0.849} & --- \\ \hline
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:detector_coco} compares the fine-tuned detector with the COCO-pretrained \texttt{YOLO26x} on the same test images, counting the share of objects that receive a box of \textit{any} class at confidence $0.25$ (an object without a box is invisible to the risk graph). COCO \texttt{YOLO26x} lacks Bangladeshi vehicle categories and finds only \textbf{19.8\% of rickshaws, 31.6\% of easy-bikes, 8.0\% of power tillers, and 5.1\% of wheelbarrows}, whereas the fine-tuned model finds 85--98\% of them. On the six classes that COCO also has, AP@50 rises from 0.20--0.70 to 0.55--0.91. The one exception is \textit{Pedestrian} coverage, where COCO \texttt{YOLO26x} boxes 89.5\% of pedestrians (versus 67.1\%), largely because it labels every rider and passenger as \textit{person}; its pedestrian AP@50 is nonetheless far lower (0.199 vs.\ 0.550).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{COCO-Pretrained \texttt{YOLO26x} vs.\ Fine-Tuned \texttt{YOLO26m} on the \texttt{ODS\_New} Test Split}
+\label{tab:detector_coco}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{1.7cm}|>{\centering\arraybackslash}p{1.7cm}|}
+\hline
+\textbf{Class} & \textbf{Boxes} & \textbf{Found, COCO} & \textbf{Found, Ours} & \textbf{AP@50, COCO} & \textbf{AP@50, Ours} \\ \hline
+Rickshaw & 1,191 & 19.8\% & \textbf{94.7\%} & --- & 0.926 \\ \hline
+CNG & 1,170 & 61.5\% & \textbf{90.3\%} & --- & 0.928 \\ \hline
+Easybike & 408 & 31.6\% & \textbf{92.6\%} & --- & 0.921 \\ \hline
+Van & 268 & 13.1\% & \textbf{84.3\%} & --- & 0.746 \\ \hline
+PowerTiller & 137 & 8.0\% & \textbf{97.8\%} & --- & 0.983 \\ \hline
+Wheelbarrow & 136 & 5.1\% & \textbf{85.3\%} & --- & 0.899 \\ \hline
+Bus & 651 & 79.4\% & \textbf{92.2\%} & 0.701 & \textbf{0.910} \\ \hline
+Car & 977 & 87.1\% & \textbf{90.7\%} & 0.695 & \textbf{0.895} \\ \hline
+Motorbike & 815 & 78.7\% & \textbf{82.9\%} & 0.513 & \textbf{0.817} \\ \hline
+Bicycle & 305 & 84.9\% & \textbf{91.1\%} & 0.406 & \textbf{0.879} \\ \hline
+Truck & 364 & 81.3\% & \textbf{82.7\%} & 0.286 & \textbf{0.822} \\ \hline
+Pedestrian & 1,145 & \textbf{89.5\%} & 67.1\% & 0.199 & \textbf{0.550} \\ \hline
+\end{tabularx}
+\end{table}
+
+Performance also depends on conditions (Table~\ref{tab:detector_conditions}). Rainy images are the hardest (mAP@50 0.592, recall 72.6\%) because of water on the lens and low contrast, and small, distant objects (under $32^2$ pixels) are found only 55.5\% of the time, against 88.8\% for large ones.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Detector Test Accuracy by Weather Condition and Object Size (Recall at Confidence 0.25)}
+\label{tab:detector_conditions}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{0.85\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.6cm}|}
+\hline
+\textbf{Subset} & \textbf{Images} & \textbf{Boxes} & \textbf{mAP@50} & \textbf{Recall} \\ \hline
+Normal weather & 1,450 & 7,276 & 0.828 & 84.6\% \\ \hline
+Foggy & 100 & 401 & 0.771 & 74.8\% \\ \hline
+Rainy & 200 & 733 & 0.592 & 72.6\% \\ \hline
+Small objects ($< 32^2$ px) & --- & 541 & --- & 55.5\% \\ \hline
+Medium objects & --- & 3,726 & --- & 80.6\% \\ \hline
+Large objects ($> 96^2$ px) & --- & 4,143 & --- & 88.8\% \\ \hline
+\end{tabularx}
+\end{table}
+
+Detector inference takes 8.2\,ms per $640$\,px image plus 0.5\,ms of pre- and post-processing (batch 16, RTX 3060).
+
+On an NVIDIA CUDA GPU processing 1080p ($1920\times 1080$) helmet-POV footage (\texttt{107.mp4}, $640\text{ px}$ inference size, ByteTrack enabled), \texttt{YOLO26m + ByteTrack} sustains \textbf{$\approx 27\text{ fps}$}, and our Streamlit inspection app (\path{tools/detector/detect_app.py}) achieves \textbf{$25.1\text{ fps}$} end-to-end (a $10\times$ speedup over initial OpenCV VP8 encoding at $2.5\text{ fps}$) via fast \texttt{mp4v} writing followed by bundled \texttt{ffmpeg} H.264 transcoding.
+
+\section{Main Risk Anticipation Results and Baseline Comparison}
+
+\subsection{Compared Methods}
+We compare the \textbf{Full model} (GATv2 object graph + frozen ViT-B/16 scene tokens + optical-flow ego-motion + Temporal Transformer + per-frame cross-attention) against two architectural reductions (\textbf{Graph only} and \textbf{No scene}) and six baselines:
+\begin{itemize}
+    \item \textbf{Looming, fixed \& Looming, tuned:} Non-learned physical baseline computing $\tau = h / \dot{h}$ for objects within $\pm 60^\circ$ of straight ahead ($h \ge 0.08 H$, persisting $\ge 2$ frames), using either fixed bin edges ($1.5\text{ s}, 4.5\text{ s}$) or validation-tuned $\tau$ thresholds.
+    \item \textbf{Handcrafted (GBM):} Gradient-boosted decision trees trained on summary statistics of the exact same cached graph and ego-motion features.
+    \item \textbf{ViT + GRU \& ViT + log. reg.:} Sequence GRU and pooled logistic regression trained on the frozen ViT-B/16 embeddings alone.
+    \item \textbf{Majority:} Reference classifier always predicting the most frequent training class.
+\end{itemize}
+
+\subsection{Window-Level Classification Performance}
+Table~\ref{tab:main_window_results} reports test-set window classification results ($\text{mean} \pm \text{std}$ across 5 folds $\times$ 3 seeds) using validation-tuned class boundaries. Figure~\ref{fig:f1_auc_comparison} visualizes the Macro-F1 and ROC-AUC comparison across all evaluated models.
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Window-Level Test Results with Validation-Tuned Thresholds (Mean $\pm$ Std Over 5 Folds $\times$ 3 Seeds)}
+\label{tab:main_window_results}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.15cm}|>{\centering\arraybackslash}p{2.15cm}|>{\centering\arraybackslash}p{2.15cm}|>{\centering\arraybackslash}p{2.15cm}|>{\centering\arraybackslash}p{2.15cm}|}
+\hline
+\textbf{Method} & \textbf{Macro-F1} & \textbf{ROC-AUC} & \textbf{Accuracy} & \textbf{Risky Recall} & \textbf{Ordinal MAE $\downarrow$} \\ \hline
+\textbf{Full model} & \textbf{0.453 $\pm$ 0.023} & \textbf{0.659 $\pm$ 0.015} & 0.487 $\pm$ 0.019 & \textbf{0.727 $\pm$ 0.084} & 0.612 $\pm$ 0.044 \\ \hline
+Graph only & 0.450 $\pm$ 0.021 & 0.651 $\pm$ 0.035 & 0.483 $\pm$ 0.030 & 0.694 $\pm$ 0.085 & \textbf{0.609 $\pm$ 0.043} \\ \hline
+No scene (no ViT) & 0.453 $\pm$ 0.032 & 0.650 $\pm$ 0.043 & 0.485 $\pm$ 0.033 & 0.689 $\pm$ 0.082 & 0.611 $\pm$ 0.048 \\ \hline
+Handcrafted (GBM) & 0.446 $\pm$ 0.028 & 0.632 $\pm$ 0.029 & 0.485 $\pm$ 0.034 & 0.636 $\pm$ 0.069 & 0.632 $\pm$ 0.047 \\ \hline
+Looming, tuned & 0.412 $\pm$ 0.028 & 0.600 $\pm$ 0.036 & 0.440 $\pm$ 0.040 & 0.679 $\pm$ 0.060 & 0.705 $\pm$ 0.072 \\ \hline
+Looming, fixed & 0.411 $\pm$ 0.030 & 0.599 $\pm$ 0.036 & 0.435 $\pm$ 0.034 & 0.681 $\pm$ 0.059 & 0.745 $\pm$ 0.050 \\ \hline
+ViT + GRU & 0.408 $\pm$ 0.043 & 0.627 $\pm$ 0.038 & \textbf{0.494 $\pm$ 0.028} & 0.443 $\pm$ 0.111 & 0.645 $\pm$ 0.040 \\ \hline
+ViT + log. reg. & 0.390 $\pm$ 0.017 & 0.586 $\pm$ 0.029 & 0.443 $\pm$ 0.021 & 0.652 $\pm$ 0.068 & 0.685 $\pm$ 0.065 \\ \hline
+Majority (untuned) & 0.211 $\pm$ 0.017 & 0.500 & --- & --- & --- \\ \hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.45\textheight, keepaspectratio]{inputs/fig_f1_auc_comparison.png}
+    \caption{Test Macro-F1 and macro one-vs-rest ROC-AUC ($\text{mean} \pm \text{std}$ across 5 folds $\times$ 3 seeds) with validation-tuned thresholds. Blue bars denote the proposed model and its graph-based ablations; gray bars denote baselines.}
+    \label{fig:f1_auc_comparison}
+\end{figure}
+
+The \textbf{Full model} achieves the highest overall ROC-AUC (\textbf{$0.659 \pm 0.015$}), highest Risky Recall (\textbf{$0.727 \pm 0.084$}), and ties for highest Macro-F1 (\textbf{$0.453 \pm 0.023$}), outperforming both physical looming baselines ($0.412$ F1, $0.600$ AUC) and appearance-only ViT baselines ($0.390\text{--}0.408$ F1, $0.586\text{--}0.627$ AUC). While \texttt{ViT + GRU} reaches slightly higher raw accuracy ($0.494$), it does so by over-predicting the majority \textit{Safe} class, collapsing Risky Recall to $0.443$.
+
+\subsection{Whole-Video Anticipation and False-Alarm Trade-Off}
+Table~\ref{tab:anticipation_results} summarizes dense whole-video anticipation performance across the 421 scoreable test events and 205 minutes of safe riding at each method's validation-selected alarm threshold. Figure~\ref{fig:recall_vs_fa} plots the full operating curve as the alarm threshold sweeps from $0.05$ to $0.95$.
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Dense Whole-Video Anticipation Results at the Validation-Chosen Alarm Threshold (Mean $\pm$ Std Over 15 Runs)}
+\label{tab:anticipation_results}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.3cm}|}
+\hline
+\textbf{Method} & \textbf{Event Recall} & \textbf{Mean TTA (s)} & \textbf{False Alarms / Min $\downarrow$} & \textbf{AP} \\ \hline
+\textbf{Full model} & 0.812 $\pm$ 0.069 & 3.45 $\pm$ 0.32 & \textbf{5.48 $\pm$ 0.82} & 0.193 $\pm$ 0.052 \\ \hline
+Graph only & 0.812 $\pm$ 0.076 & 3.26 $\pm$ 0.14 & 5.63 $\pm$ 1.38 & \textbf{0.211 $\pm$ 0.045} \\ \hline
+No scene & 0.830 $\pm$ 0.075 & 3.24 $\pm$ 0.20 & 5.80 $\pm$ 1.46 & 0.208 $\pm$ 0.058 \\ \hline
+Looming, fixed & 0.922 $\pm$ 0.042 & 3.70 $\pm$ 0.15 & 17.01 $\pm$ 0.81 & 0.151 $\pm$ 0.044 \\ \hline
+Looming, tuned & 0.924 $\pm$ 0.045 & 3.67 $\pm$ 0.14 & 16.84 $\pm$ 0.53 & 0.150 $\pm$ 0.044 \\ \hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth, height=0.45\textheight, keepaspectratio]{inputs/fig_recall_vs_false_alarms.png}
+    \caption{Event recall versus false alarms per minute of safe riding for the Full model as the alarm threshold sweeps from $0.05$ to $0.95$ (mean across 15 runs), compared against the validation-selected operating point (blue diamond) and both looming rules (orange square and triangle).}
+    \label{fig:recall_vs_fa}
+\end{figure}
+
+Three key findings emerge from the dense video evaluation:
+\begin{enumerate}
+    \item \textbf{Two-Thirds Reduction in False Alarms:} At its validation-tuned operating point, the Full model detects \textbf{81.2\%} of upcoming events with an average warning lead time (Mean TTA) of \textbf{$3.45\text{ s}$} while triggering \textbf{$5.48$ false alarms per minute}---roughly \textbf{one-third} the false-alarm rate of the looming rules ($16.84\text{--}17.01\text{ alarms/min}$).
+    \item \textbf{Failure of Heuristic Looming Under Dense Traffic Jitter:} Even when validation selected the strictest grid threshold ($0.95$) in all 15 runs, the looming baseline still fired $\approx 17$ times per minute because minor bounding-box height fluctuations on distant traffic produce spurious low-$\tau$ spikes.
+    \item \textbf{Favorable Operating Curve:} As shown in Figure~\ref{fig:recall_vs_fa}, the Full model's entire operating curve lies strictly to the left of the looming points; lowering the alarm threshold to $0.10$ raises event recall to \textbf{95\%} at \textbf{$6.0\text{ false alarms/min}$}. Below $t \approx 0.15$ (e.g., $t = 0.05$, reaching $99\%$ recall at $5.0\text{ onsets/min}$), the onset-based false-alarm curve bends slightly inward because the alarm remains continuously active across long stretches rather than triggering separate onsets.
+\end{enumerate}
+
+\subsection{Qualitative Example}
+Figure~\ref{fig:a22_example} shows the causal playback viewer (\path{tools/play_risk.py}) on test video A-22 (fold 3), which the model never saw during training or threshold selection. Another motorcycle rides close ahead and to the left of the rider, and the annotator marked a near miss at $33.85\text{ s}$. The model's alarm rises about $1.6\text{ s}$ before the marked moment, and $0.5\text{ s}$ before it the prediction is \textit{Danger} with probability $0.76$. Its time-to-event estimate ($2.1\text{ s}$) is too late here, consistent with the coarse TTE error reported in Section~\ref{sec:tuning_tte_cost}. The timeline strip at the bottom also shows the main weakness: many short alarms during the rest of this dense ride, which is what the false-alarm rate measures.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.42\textheight, keepaspectratio]{inputs/fig_a22_still.png}
+    \caption{Causal risk playback on held-out test video A-22, $0.5\text{ s}$ before a marked near miss. Top left: predicted class, predicted time-to-event and class probabilities from the window ending at the current frame. Bottom: whole-video timeline of predicted risk level (bars), alarm score (line) and marked events (triangles).}
+    \label{fig:a22_example}
+\end{figure}
+
+\section{Paired Statistical Significance Analysis}
+To verify whether observed gains are consistent across folds and random seeds, we paired the Full model against each alternative on identical \texttt{(fold, seed)} cells ($N = 15$ pairs). Table~\ref{tab:significance_tests} reports mean paired differences ($\Delta > 0$ favors the Full model, with signs inverted for MAE and false alarms), 10,000-resample 95\% bootstrap confidence intervals, and two-sided Wilcoxon signed-rank $p$-values with Holm correction across comparisons.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Paired Comparison of Full Model vs. Alternatives Across 15 Runs ($\Delta > 0$ Favors Full Model; $^*$ Denotes Holm-Corrected $p < 0.05$)}
+\label{tab:significance_tests}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.35cm}|>{\centering\arraybackslash}p{2.85cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{2.85cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.65cm}|>{\centering\arraybackslash}X|}
+\hline
+\textbf{Comparison} & \textbf{Macro-F1 $\Delta$ [95\% CI]} & \textbf{Holm $p$} & \textbf{ROC-AUC $\Delta$ [95\% CI]} & \textbf{Holm $p$} & \textbf{Risky Rec. $\Delta$ ($p$)} & \textbf{FA/min $\Delta$ ($p$)} \\ \hline
+vs. Graph only & $+0.003$ $[-0.015, +0.020]$ & $1.000$ & $+0.008$ $[-0.011, +0.027]$ & $0.842$ & $+0.033$ ($1.000$) & $+0.15$ ($0.820$) \\ \hline
+vs. No scene & $-0.000$ $[-0.020, +0.019]$ & $1.000$ & $+0.009$ $[-0.013, +0.030]$ & $0.842$ & $+0.037$ ($1.000$) & $+0.32$ ($0.820$) \\ \hline
+vs. Handcrafted & $+0.007$ $[-0.013, +0.026]$ & $1.000$ & \textbf{$+0.027$ [$+0.011, +0.044$]} & \textbf{$0.022^*$} & \textbf{$+0.091$ ($0.038^*$)} & --- \\ \hline
+vs. ViT + GRU & \textbf{$+0.045$ [$+0.024, +0.063$]} & \textbf{$0.016^*$} & \textbf{$+0.033$ [$+0.014, +0.051$]} & \textbf{$0.022^*$} & \textbf{$+0.284$ ($0.001^*$)} & --- \\ \hline
+vs. Looming tuned & \textbf{$+0.041$ [$+0.020, +0.060$]} & \textbf{$0.016^*$} & \textbf{$+0.059$ [$+0.039, +0.078$]} & \textbf{$0.003^*$} & $+0.048$ ($1.000$) & \textbf{$+11.36$ ($0.0002^*$)} \\ \hline
+vs. Looming fixed & \textbf{$+0.042$ [$+0.020, +0.062$]} & \textbf{$0.017^*$} & \textbf{$+0.060$ [$+0.039, +0.079$]} & \textbf{$0.003^*$} & $+0.046$ ($1.000$) & \textbf{$+11.53$ ($0.0002^*$)} \\ \hline
+vs. ViT + log. reg. & \textbf{$+0.063$ [$+0.052, +0.074$]} & \textbf{$0.0004^*$} & \textbf{$+0.073$ [$+0.058, +0.090$]} & \textbf{$0.0004^*$} & \textbf{$+0.075$ ($0.038^*$)} & --- \\ \hline
+\end{tabularx}
+\end{table}
+
+Statistically, the Full model achieves significantly higher \textbf{ROC-AUC} than every baseline ($p < 0.05$), significantly higher \textbf{Macro-F1} than every baseline except the Handcrafted GBM ($+0.007$, $p = 1.000$, though the Full model significantly beats GBM on ROC-AUC by $+0.027$ and Risky Recall by $+0.091$), and wins all 15/15 runs against both looming rules on Average Precision ($+0.042$, $p = 0.0002^*$) and False Alarms/min ($-11.36$ to $-11.53$, $p = 0.0002^*$).
+
+\section{Per-Class Behavior, Ablations, and Threshold Calibration}
+
+\subsection{Per-Class Precision, Recall, and Confusion Analysis}
+Table~\ref{tab:per_class_results} details per-class precision, recall, and F1 for the Full model under validation-tuned thresholds, and Figure~\ref{fig:confusion_full} compares pooled row-normalized confusion matrices before and after threshold tuning.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Per-Class Test Performance of the Full Model with Validation-Tuned Thresholds (Mean $\pm$ Std Over 15 Runs)}
+\label{tab:per_class_results}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{0.85\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|}
+\hline
+\textbf{Risk Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} \\ \hline
+Safe (0) & 0.660 $\pm$ 0.048 & 0.580 $\pm$ 0.070 & 0.612 $\pm$ 0.030 \\ \hline
+Caution (1) & 0.375 $\pm$ 0.054 & 0.425 $\pm$ 0.094 & 0.393 $\pm$ 0.062 \\ \hline
+Danger (2) & 0.381 $\pm$ 0.059 & 0.370 $\pm$ 0.139 & 0.353 $\pm$ 0.049 \\ \hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.40\textheight, keepaspectratio]{inputs/fig_confusion_full.png}
+    \caption{Row-normalized test confusion matrices of the Full model pooled across 5 folds $\times$ 3 seeds (cells show share of true class and window count). Left: default rule ($P \ge 0.5$). Right: validation-tuned ordinal thresholds.}
+    \label{fig:confusion_full}
+\end{figure}
+
+Under the default $0.5$ threshold rule (Figure~\ref{fig:confusion_full}, left), \textit{Caution} probability mass splits between \textit{Safe} ($0.50$, 3,339 windows) and \textit{Danger} ($0.39$, 2,584 windows), leaving pooled \textit{Caution} recall at just $0.11$ ($0.166$ mean F1). Validation tuning learns mean thresholds of $t_1 = 0.22 \pm 0.12$ and $t_2 = 0.62 \pm 0.18$, lowering the entry bar out of \textit{Safe} while tightening the bar for \textit{Danger}. Consequently, pooled \textit{Caution} recall rises nearly fourfold to $0.43$ (2,848/6,672 pooled windows; $0.425$ mean per-run recall, $0.393$ F1), and severe two-step confusions remain low: only \textbf{13\%} of \textit{Safe} windows (1,173/9,354) are misclassified as \textit{Danger}, and \textbf{20\%} of \textit{Danger} windows (858/4,326) are misclassified as \textit{Safe}.
+
+\subsection{Modality Ablations and 4-Class Consolidation}
+Across the 3-class experiments (Tables~\ref{tab:main_window_results}--\ref{tab:significance_tests}), removing ViT scene embeddings (\textbf{No scene}) or removing both ViT and ego-motion (\textbf{Graph only}) yields statistically indistinguishable Macro-F1 ($0.453$ and $0.450$ vs. $0.453$) and ROC-AUC ($0.650$ and $0.651$ vs. $0.659$), while achieving slightly higher anticipation AP ($0.211$ and $0.208$ vs. $0.193$, $p = 0.043^*$).
+
+This pattern aligns with our comprehensive 8-variant ablation conducted on the archived \textbf{4-class setup} (\textit{Safe}, \textit{Slight} $3.0\text{--}4.5\text{ s}$, \textit{Moderate} $1.5\text{--}3.0\text{ s}$, \textit{High} $0\text{--}1.5\text{ s}$; 15 runs each under default thresholds), reported in Table~\ref{tab:four_class_ablation}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Archived 4-Class Ablation Study Across 15 Runs (Default Thresholds, \protect\path{runs/four_class/})}
+\label{tab:four_class_ablation}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.7cm}|>{\centering\arraybackslash}p{2.7cm}|>{\centering\arraybackslash}p{3.2cm}|}
+\hline
+\textbf{Model Variant} & \textbf{Macro-F1} & \textbf{ROC-AUC} & \textbf{$\Delta$ F1 vs. Full (Holm $p$)} \\ \hline
+\textbf{Full model (4-class)} & \textbf{0.308 $\pm$ 0.014} & \textbf{0.628 $\pm$ 0.010} & --- \\ \hline
+No temporal Transformer & 0.304 $\pm$ 0.013 & 0.630 $\pm$ 0.015 & $+0.004$ ($1.00$) \\ \hline
+Softmax head (vs. ordinal) & 0.303 $\pm$ 0.030 & 0.621 $\pm$ 0.021 & $+0.005$ ($1.00$) \\ \hline
+No ego-motion & 0.298 $\pm$ 0.013 & 0.630 $\pm$ 0.017 & $+0.010$ ($0.45$) \\ \hline
+Graph only & 0.295 $\pm$ 0.024 & 0.618 $\pm$ 0.031 & $+0.013$ ($0.45$) \\ \hline
+No scene (no ViT) & 0.293 $\pm$ 0.020 & 0.618 $\pm$ 0.039 & $+0.015$ ($0.20$) \\ \hline
+No graph & 0.291 $\pm$ 0.015 & 0.617 $\pm$ 0.018 & \textbf{$+0.017$ ($0.002^*$)} \\ \hline
+Scene only & 0.286 $\pm$ 0.017 & 0.616 $\pm$ 0.016 & \textbf{$+0.022$ ($0.007^*$)} \\ \hline
+\end{tabularx}
+\end{table}
+
+Across both studies, \textbf{the rider-centric object interaction graph carries the core predictive signal}: removing the graph is the only ablation that causes a statistically significant drop ($p = 0.002^*$), whereas frozen ViT scene embeddings add slight noise to dense alarm scoring. Furthermore, in the 4-class setup, per-class F1 scores were \textit{Safe} $0.65$, \textit{Slight} $0.09$, \textit{Moderate} $0.10$, and \textit{High} $0.40$---confirming that splitting $1.5\text{--}4.5\text{ s}$ into two $1.5\text{ s}$ bins fell within human marking precision and motivating their consolidation into \textit{Caution}.
+
+\subsection{Impact of Threshold Tuning, TTE Regression, and Computational Cost}
+\label{sec:tuning_tte_cost}
+Table~\ref{tab:threshold_tuning_effect} isolates the effect of validation threshold tuning on the exact same trained Full-model checkpoints. Tuning increases Macro-F1 by $+0.049$ ($0.404 \rightarrow 0.453$) and Risky Recall by $+0.195$ ($0.532 \rightarrow 0.727$) with only a minor rise in false alarms ($5.17 \rightarrow 5.48\text{ /min}$). Notably, under untuned $0.5$ thresholds, the Handcrafted GBM appeared ahead on Macro-F1 ($0.437$ vs. $0.404$) solely because its uncalibrated probabilities aligned better with $0.5$; once both receive validation-tuned thresholds, the Full model leads ($0.453$ vs. $0.446$).
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Effect of Validation-Only Threshold Tuning on Identical Full-Model Checkpoints (15 Runs)}
+\label{tab:threshold_tuning_effect}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.85cm}|}
+\hline
+\textbf{Decision Rule} & \textbf{Macro-F1} & \textbf{Caution F1} & \textbf{Danger F1} & \textbf{Risky Rec.} & \textbf{Event Rec.} & \textbf{FA / Min} \\ \hline
+Default ($t = 0.5$) & 0.404 $\pm$ 0.015 & 0.166 $\pm$ 0.043 & 0.399 $\pm$ 0.027 & 0.532 $\pm$ 0.108 & 0.750 $\pm$ 0.102 & 5.17 $\pm$ 1.17 \\ \hline
+Tuned on validation & \textbf{0.453 $\pm$ 0.023} & \textbf{0.393 $\pm$ 0.062} & 0.353 $\pm$ 0.049 & \textbf{0.727 $\pm$ 0.084} & \textbf{0.812 $\pm$ 0.069} & 5.48 $\pm$ 0.82 \\ \hline
+\end{tabularx}
+\end{table}
+
+For the auxiliary regression head, continuous Time-to-Event error across \textit{Caution} and \textit{Danger} windows ($0\text{--}4.5\text{ s}$) averages \textbf{$1.30 \pm 0.12\text{ s}$} for the Full model (\textbf{$1.12\text{ s}$} for Graph only and \textbf{$1.13\text{ s}$} for No scene), providing a coarse secondary estimate alongside ordinal classification.
+
+Computationally, the fusion network contains \textbf{$0.39\text{ M}$ trainable parameters}. On a single NVIDIA RTX 3060 GPU, forward inference takes \textbf{$4.6\text{ ms}$ per single window} ($0.18\text{ ms}$ per window in batches of 32), excluding upstream cached feature extraction (\texttt{YOLO26m} at 15 FPS, ByteTrack, optical flow, and ViT-B/16). All experiment tables and figures can be regenerated deterministically from our repository scripts (\path{tools/run_experiments.py}, \path{tools/tune_thresholds.py}, \path{tools/run_baselines.py}, \path{tools/significance.py}, and \path{tools/report_figures.py}) \cite{arnob2026thesisrepo}.
+
+\section{Sustainability, Ethics, and Threats to Validity}
+
+\subsection{Alignment with UN Sustainable Development Goals and Ethical Safeguards}
+Motorcyclists represent one of the most vulnerable road-user groups in Bangladesh's dense mixed traffic. Developing low-cost, camera-only early-warning perception directly supports \textbf{UN SDG 3 (Target 3.6: halve global deaths and injuries from road traffic accidents)} and \textbf{UN SDG 11 (Target 11.2: safe, affordable, accessible, and sustainable transport systems)} by targeting affordable dashcam/helmet-camera hardware rather than expensive LiDAR suites. Ethically, all public riding footage was processed locally without audio, cached tensors store abstract coordinates and embeddings rather than biometric facial profiles, and our local Streamlit inspection tool operates strictly offline without external cloud uploads.
+
+\subsection{Limitations and Threats to Validity}
+To ensure transparent scientific interpretation, eight limitations bound our current findings:
+\begin{enumerate}
+    \item \textbf{Single-Annotator Ground Truth:} All 751 event timestamps were marked by a single annotator; formal inter-annotator agreement on the 20-video overlap set has not yet been measured, and boundary noise near $1.5\text{ s}$ directly bounds \textit{Caution}-vs.-\textit{Danger} F1.
+    \item \textbf{Event-Type Skew:} Because $84\%$ of marked events are near-misses and only 18 are physical collisions, reported metrics primarily reflect near-miss anticipation rather than stratified performance across event types, weather, or night riding.
+    \item \textbf{Dataset Scale and Practical Alarm Budget:} Across 172 videos (421 scoreable events), fold-to-fold variance ($\pm 0.07$ event recall) remains noticeable, and $5.48\text{ false alarms/min}$ (roughly one onset every 11 seconds) is too frequent for an unthrottled audio rider alert without further false-alarm suppression.
+    \item \textbf{Correlated Cross-Validation Cells:} Because the 15 runs share 5 test folds, Wilcoxon $p$-values treat cells as independent and are slightly optimistic; however, every statistically significant finding also holds under 10,000-resample bootstrap 95\% confidence intervals and wins at least 4 of the 5 folds.
+    \item \textbf{Onset-Based False-Alarm Metric:} Counting alarm onsets does not penalize long continuous alarms at ultra-low thresholds ($t = 0.05$); measuring total percentage of safe riding time under alarm is a valuable complementary metric.
+    \item \textbf{Purely Temporal Ground-Truth Labeling:} Windows $3\text{ s}$ before an event receive \textit{Caution} labels even if a sudden hazard is still occluded behind a bus, placing an inherent Bayes-optimal ceiling on window accuracy.
+    \item \textbf{Lack of Retrained Dashcam Baselines:} Published car-dashcam models (such as DSA or GSC) assume four-wheel camera stabilization and clip-level binary labels, requiring full architectural adaptation to be compared directly on unscripted helmet rides.
+    \item \textbf{End-to-End Live Streaming Latency:} While fusion inference ($4.6\text{ ms}$) and \texttt{YOLO26m + ByteTrack} ($\approx 27\text{ fps}$) were timed separately, unified end-to-end live-stream latency remains to be benchmarked.
+\end{enumerate}
+
+\section{Summary}
+Across 172 Bangladeshi helmet-POV videos (6,784 windows, 421 scoreable events) evaluated under 5-fold video-level cross-validation and 3 seeds, our regularized $0.39\text{ M}$-parameter multimodal framework achieves \textbf{$0.453 \pm 0.023$ Macro-F1} and \textbf{$0.659 \pm 0.015$ ROC-AUC}, outperforming physical looming and appearance-only baselines with Holm-corrected statistical significance. On dense whole-video evaluation, it anticipates \textbf{81.2\%} of events \textbf{$3.45\text{ s}$} ahead on average while cutting false alarms by \textbf{two-thirds} compared with heuristic looming ($5.48$ vs. $16.84\text{ alarms/min}$). Ablations confirm that the rider-centric GATv2 interaction graph built on Bangladesh-trained \texttt{YOLO26m} detections provides the primary predictive signal, while validation threshold calibration resolves middle-class recall collapse. Chapter~\ref{chap:conclusion} concludes the thesis and outlines concrete next steps toward deployment.

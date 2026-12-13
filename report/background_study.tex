@@ -1,0 +1,156 @@
+\chapter{Background Study and Literature Review}
+\label{chap:bgs_lr}
+
+\section{Introduction/Overview}
+Road traffic accident anticipation has become an active research area within Intelligent Transportation Systems (ITS) due to the widespread adoption of vehicle-mounted cameras and advances in deep learning \cite{fang2024vision, kumar2024survey}. Unlike post-hoc accident \textit{detection}---which identifies a crash only after impact has already occurred---accident \textit{anticipation} continuously evaluates unfolding traffic scenes to predict impending collisions seconds before they happen \cite{chan2016anticipating, zeng2017agent}.
+
+Building a reliable early-warning system for first-person helmet-mounted motorcycle video in Bangladesh requires combining several technical components: domain-adapted real-time object detection, continuous multi-object tracking, relational graph modeling, Transformer-based spatial and temporal encoding, and physical collision-urgency cues. This chapter first explains the foundational concepts behind our framework, then reviews the literature across dashcam benchmarks, anticipation architectures, two-wheeler rider-perspective studies, and Bangladeshi road-safety research, and finally outlines the evaluation considerations and research gaps that motivate our thesis design.
+
+\section{Background Study}
+
+\subsection{Real-Time Object Detection and Domain Adaptation}
+Modern traffic perception begins with identifying and localizing road users---such as cars, buses, trucks, motorcycles, bicycles, and pedestrians---in each video frame. Single-stage object detectors from the You Only Look Once (YOLO) family formulate detection as a unified regression problem, predicting bounding-box coordinates and class probabilities simultaneously in a single forward pass \cite{redmon2016yolo}. Successive generations up to modern anchor-free Ultralytics architectures (such as YOLO26m and YOLO26x) provide strong accuracy-to-latency trade-offs suitable for near real-time video analysis on a single consumer GPU.
+
+However, object detectors trained solely on standard Western datasets such as MS COCO suffer severe domain shift when applied to South Asian roads. Regionally common vehicles---including pedal rickshaws, CNG auto-rickshaws, battery-powered easy-bikes, legunas, and bhotbhotis---are absent from COCO taxonomies, leading to missed detections or systematic misclassifications \cite{tabassum2020poribohon, baig2024badodd}. Fine-tuning pretrained YOLO backbones on regionally annotated street-level datasets is therefore essential for accurate local perception.
+
+\subsection{Multi-Object Tracking (ByteTrack)}
+Detecting vehicles in isolated frames is insufficient for risk assessment because collision danger depends on how objects move and close in across time. Multi-Object Tracking (MOT) links bounding boxes belonging to the same physical road user across consecutive frames using persistent track identities.
+
+\textbf{ByteTrack} \cite{zhang2022bytetrack} is a widely adopted tracking-by-detection algorithm that improves identity stability in crowded scenes through a two-stage association strategy. Rather than discarding low-confidence detections immediately, ByteTrack first matches high-confidence boxes using Kalman-filter motion prediction and Intersection-over-Union (IoU), and then recovers occluded or motion-blurred road users by matching remaining tracklets against low-confidence detections. Maintaining uninterrupted tracks across full video streams is particularly important in dense urban traffic and helmet-mounted footage where rapid head turns cause abrupt shifts in image coordinates.
+
+\subsection{Graph Neural Networks and Graph Attention Networks (GAT / GATv2)}
+Convolutional neural networks operate on regular pixel grids and cannot directly model irregular relational interactions among varying numbers of moving road users. Graph Neural Networks (GNNs) address this by representing a traffic scene at timestep $t$ as a graph $\mathcal{G}_t = (\mathcal{V}_t, \mathcal{E}_t)$, where nodes $\mathcal{V}_t$ represent individual road participants (along with their kinematics and geometry) and edges $\mathcal{E}_t$ encode pairwise spatial and relative-motion relationships.
+
+\textbf{Graph Attention Networks (GAT)} \cite{velickovic2018gat} and their dynamic-attention variant \textbf{GATv2} \cite{brody2022gatv2} extend standard message-passing GNNs by learning attention weights over each node's neighborhood. Instead of treating every nearby vehicle equally, multi-head graph attention assigns higher weights to hazardous agents---such as a vehicle cutting rapidly into the rider's path---while down-weighting distant or stationary traffic. Combining sparse neighborhood connectivity (such as $K$-Nearest Neighbors) with GATv2 layers enables scalable, interaction-aware risk reasoning.
+
+\subsection{Vision Transformers (ViT) and Temporal Sequence Modeling}
+The \textbf{Transformer} architecture \cite{vaswani2017attention} replaced sequential recurrent processing with parallel multi-head self-attention, enabling models to capture long-range dependencies across token sequences without vanishing gradients.
+
+Two Transformer paradigms are directly relevant to multimodal accident anticipation:
+\begin{itemize}
+    \item \textbf{Vision Transformers (ViT):} Dosovitskiy et al. \cite{dosovitskiy2021vit} adapted the Transformer encoder directly to image recognition by partitioning an input frame into fixed-size patches (e.g., $16 \times 16$ pixels in ViT-B/16), projecting them into linear embeddings, and applying global self-attention. Unlike convolutional filters with local receptive fields, a pretrained ViT captures holistic scene context---such as road width, intersection density, lighting, and weather---in a compact semantic embedding vector.
+    \item \textbf{Temporal Transformers and Cross-Attention Fusion:} When applied across chronological frame embeddings paired with positional encodings, a Temporal Transformer models how traffic conflicts evolve over multi-second windows (e.g., distinguishing steady following from sudden closing). Furthermore, \textbf{cross-attention} allows tokens from one modality (such as global scene context or ego motion) to query and weight tokens from another modality (such as relational interaction graphs) at each timestep, enabling context-dependent multimodal reasoning rather than static feature concatenation.
+\end{itemize}
+
+\subsection{Time-to-Collision, Optical Looming ($\tau$), and Reaction Time}
+In transportation safety engineering, \textbf{Time-to-Collision (TTC)}---originally formalized by Hayward \cite{hayward1972ttc} as a surrogate safety measure for near-miss analysis---quantifies the remaining time before two road users would collide if their current velocities and headings remained unchanged.
+
+In monocular video systems lacking LiDAR or radar depth sensors, Lee's optical looming theory \cite{lee1976tau} shows that an approaching obstacle's time-to-contact can be estimated directly from its visual expansion rate on the image plane:
+\begin{equation}
+\tau = \frac{h}{\dot{h}}
+\label{eq:bg_looming}
+\end{equation}
+where $h$ denotes the object's apparent image height and $\dot{h} = dh/dt$ denotes its rate of expansion. Rapid bounding-box expansion produces a small $\tau$, providing a physically grounded, depth-free urgency cue directly from single-camera helmet footage.
+
+Finally, calibrating early-warning thresholds requires grounding in human factors research. In a methodological review of perception-brake reaction times, Green \cite{green2000reaction} established that while drivers react to fully expected signals in roughly $0.70\text{--}0.75\text{ s}$, responses to unexpected but common traffic events take approximately $1.25\text{ s}$, and responses to sudden surprise intrusions average roughly $1.5\text{ s}$. Risk horizons below $1.5\text{ s}$ therefore fall inside the human reaction-time floor where collisions become practically unavoidable, directly motivating motorcycle-tailored causal Time-to-Event (TTE) risk bins.
+
+\section{Literature Review}
+To our knowledge, no published study predicts graded collision risk for motorcyclists from helmet-camera video using causal time-to-event risk levels. Existing research falls into four adjacent areas: car dashcam accident-anticipation benchmarks, spatiotemporal anticipation architectures, recent two-wheeler rider-perspective datasets, and Bangladeshi road-perception and safety studies.
+
+\subsection{Dashcam Accident-Anticipation Datasets and Evaluation Metrics}
+Public accident anticipation research relies almost entirely on four-wheel car dashcam footage labeled at the clip level as accident or normal:
+\begin{itemize}
+    \item \textbf{Dashcam Accident Dataset (DAD):} Introduced by Chan et al. \cite{chan2016anticipating}, DAD contains 1,750 clips (5 s at 20 fps: 620 accident, 1,130 normal) recorded across six cities in Taiwan, split into 455/829 training and 165/301 test clips with the collision fixed at frame 90. Although recorded from car dashcams, DAD is notable for its heavy two-wheeler involvement, with 42.6\% motorcycle--car and 15.6\% motorcycle--motorcycle collisions \cite{rahman2025realtime}.
+    \item \textbf{Car Crash Dataset (CCD):} Bao et al. \cite{bao2020uncertainty} compiled 4,500 videos (1,500 accident, 3,000 normal) from YouTube and BDD100K annotated with exact accident timestamps, environmental attributes, and crash causes.
+    \item \textbf{AnAn Accident Detection (A3D):} Yao et al. \cite{yao2019a3d} released 1,500 East Asian dashcam clips with accident onset fixed at frame 80, including a small subset of cyclist head-camera clips.
+    \item \textbf{DADA-2000 and DoTA:} Fang et al. \cite{fang2019dada} introduced DADA-2000 (2,000 sequences, 658,476 frames) pairing accident windows with driver eye-gaze attention maps, while Yao et al. \cite{yao2023dota} released Detection of Traffic Anomaly (DoTA), separating ego-involved from non-ego anomalies in moving-camera footage.
+    \item \textbf{Nexar Dashcam Collision Prediction Dataset (2025):} The Nexar benchmark \cite{nexar2025dataset} provides roughly 1,500 dashcam videos annotated across three clip-level categories---collision, near-collision, and normal.
+\end{itemize}
+
+Across these benchmarks, methods are primarily evaluated using \textbf{Average Precision (AP)} (area under the precision--recall curve of the per-frame accident score across accident vs. normal clips) and \textbf{Time-to-Accident ($\text{TTA} = \tau - t$)}, measuring how early before collision frame $\tau$ the predicted score first crosses a threshold $t$. Summary metrics include \textbf{Mean TTA (mTTA)}, averaged over all thresholds from $0$ to $1$, and \textbf{TTA@R80}, measured at the threshold yielding 80\% clip recall, whereas Nexar \cite{nexar2025dataset} reports AP at fixed lead times of $500\text{ ms}$, $1{,}000\text{ ms}$, and $1{,}500\text{ ms}$ before the event.
+
+\subsection{Video Accident-Anticipation Methods and Reported Benchmarks}
+Early anticipation models combined object proposals with recurrent sequence modeling. Chan et al. \cite{chan2016anticipating} proposed Dynamic-Spatial-Attention (\textbf{DSA}), weighting detected candidate regions in each frame before feeding features into an RNN, while Zeng et al. \cite{zeng2017agent} modeled agent-centric trajectories alongside scene context. Suzuki et al. \cite{suzuki2018adalea} introduced \textbf{AdaLEA}, modifying the training loss to reward earlier accurate anticipation.
+
+Since 2020, modeling road users as interaction graphs paired with temporal networks has become the dominant paradigm. Bao et al. \cite{bao2020uncertainty} (\textbf{UString}) and Wang et al. \cite{wang2023gsc} (\textbf{GSC}) combined graph convolutional networks over detected agents with recurrent temporal modeling, with UString adding Bayesian uncertainty estimation. Karim et al. \cite{karim2022dsta} (\textbf{DSTA}) and Song et al. \cite{song2024dynamic} (\textbf{DAA-GNN}) introduced joint spatiotemporal and dynamic graph attention, while Lee et al. \cite{lee2024blackicenet} explored multimodal fusion with road-condition signals. More recently, Liao et al. \cite{liao2024www} paired a MobileNetV2 backbone with explicit object localization, reporting 69.2\% AP and 4.26 s mTTA on DAD alongside 98.7--99.7\% AP on CCD and 92.3--96.4\% AP on A3D in their unified comparison.
+
+Two empirical patterns stand out across these benchmark studies \cite{liao2024www, fang2024vision}:
+\begin{enumerate}
+    \item \textbf{AP--mTTA Trade-Off and Benchmark Difficulty:} Higher warning lead time (mTTA) consistently trades off against precision because raising sensitivity triggers more false alarms. Furthermore, DAD---with its dense, motorcycle-heavy Taiwanese traffic---remains substantially harder (69.2\% best AP) than CCD or A3D ($>92\%$ AP).
+    \item \textbf{Sensitivity to Evaluation Protocol:} Reported figures vary noticeably depending on evaluation settings even within the same benchmark paper; for instance, Liao et al. \cite{liao2024www} report 48.1\% AP / 1.34 s mTTA for DSA and 60.4\% AP / 2.55 s mTTA for GSC under their unified protocol, compared with 63.5\% AP / 1.67 s and 68.9\% AP / 1.33 s when comparing best-AP configurations.
+\end{enumerate}
+
+\subsection{Two-Wheeler and Rider-Perspective Video Studies}
+Three recent studies examine egocentric video from motorized two-wheelers, though none performs graded collision anticipation:
+\begin{itemize}
+    \item \textbf{MOTOR (IIIT Hyderabad, 2026):} Paturkar et al. \cite{paturkar2026motor} introduced the closest dataset in camera setup and traffic style, collecting 1,629 sequences (over 25 hours) from 16 riders in dense, unstructured Indian traffic using three 1080p/30 fps GoPro Hero 10 cameras (front, helmet, rear) synchronized with eye tracking, audio, 10 Hz GPS, and 200 Hz IMU sensors. Annotated for riding behaviors and traffic-law legality, a multimodal Video Swin-T model achieves 52.9\% accuracy (51.5 F1) on 11-class behavior classification and 69.0\% accuracy (53.6 F1) on legality (versus 47.7\% / 46.3 and 58.4\% / 47.9 with RGB alone). However, MOTOR explicitly excludes its ``near collision'' label from the benchmark due to data sparsity and provides no event timestamps, TTC labels, or anticipation task.
+    \item \textbf{MotoVerse (IIIT Hyderabad, 2026):} Paturkar et al. \cite{paturkar2026motoverse} released 949 ego-centric manoeuvre clips from motorized two-wheelers in dense unstructured traffic with trajectories for over 31,000 surrounding road users. The benchmark targets rider manoeuvre anticipation and neighboring-agent trajectory prediction rather than collision risk, reporting that prediction errors peak during left turns and under strong camera ego-motion.
+    \item \textbf{Ghorbani et al. (2026):} Ghorbani et al. \cite{ghorbani2026motorcycle} generated natural-language rider safety advice from motorcycle POV footage across roughly 10 YouTube clips (250 frames sampled at 1 fps) by combining YOLOv8n detections, Pixtral 12B captions, Mistral-small advice generation, and a rule-based override for large, high-confidence bounding boxes. Evaluated on whether advice addressed an actual hazard, the pipeline achieved 98.4\% accuracy and 83.3\% recall (20 true positives, 4 false negatives, 0 false positives, 226 true negatives), but involved no model training, no train/test split, no TTC labels, and no formal inter-annotator agreement.
+\end{itemize}
+
+\subsection{Bangladeshi Road-Scene Perception and Safety Studies}
+Existing Bangladeshi road-vision and motorcycle-safety studies address static vehicle detection, helmet compliance, survey risk modeling, or post-crash detection rather than pre-crash helmet-POV anticipation:
+\begin{itemize}
+    \item \textbf{Local Vehicle Detection Datasets:} Tabassum et al. \cite{tabassum2020poribohon} introduced \textbf{Poribohon-BD} (9,058 images across 15 Bangladeshi vehicle classes including rickshaws, CNGs, easy-bikes, and legunas), and Baig et al. \cite{baig2024badodd} released \textbf{BadODD} (9,825 dashcam images across 13 local classes under day, night, urban, highway, and rural conditions). Both provide static 2D bounding-box benchmarks without temporal tracking, relational graphs, or accident labels.
+    \item \textbf{Helmet Compliance and Survey Risk Studies:} Jamee et al. \cite{jamee2025helmet} combined YOLOv8 detection, ResNet50 rider classification, and PaddleOCR license-plate recognition on Kaggle and Bangladeshi road footage (0.929 precision, 0.932 recall, 0.949 mAP@0.5) to detect helmet usage. Tahmid et al. \cite{tahmid2025survey} analyzed survey responses from 1,559 Bangladeshi road users rating motorcycle risk factors on a 1--5 scale, achieving 74.36\% accuracy with a Random Forest (69\% with a 1D CNN) on perceived regulatory risk rather than video crash anticipation. Rahman et al. \cite{rahman2025realtime} investigated real-time post-crash detection in Bangladeshi traffic rather than causal pre-impact anticipation.
+\end{itemize}
+
+Table~\ref{tab:lit_comparison} summarizes how our framework differs from representative prior works across camera viewpoint, traffic environment, core task, event timing supervision, and validation split design.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\captionof{table}{Comparative Positioning of Existing Accident Anticipation, Two-Wheeler, and Bangladeshi Traffic Literature}
+\label{tab:lit_comparison}
+\renewcommand{\arraystretch}{1.26}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{1.9cm}|>{\raggedright\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Study / Dataset} & \textbf{Camera View} & \textbf{Traffic Domain} & \textbf{Core Task} & \textbf{Event Timing Labels} & \textbf{Evaluation Split} \\ \hline
+DSA to Liao et al. (DAD) \cite{chan2016anticipating, liao2024www} & Car dashcam & Taiwan urban (motorcycle-heavy) & Binary clip/frame accident score & Collision fixed at frame 90 & Fixed train/test clip split \\ \hline
+CCD / DoTA \cite{bao2020uncertainty, yao2023dota} & Car dashcam & Diverse global four-wheel traffic & Clip anticipation / anomaly detection & Event start/end timestamps & Fixed or clip-level splits \\ \hline
+MOTOR \cite{paturkar2026motor} & Helmet, front, rear & India dense two-wheeler traffic & 11-class behavior \& legality & None (near-collision excluded) & Not explicitly stated \\ \hline
+MotoVerse \cite{paturkar2026motoverse} & Ego two-wheeler & Dense unstructured traffic & Manoeuvre \& trajectory prediction & Not collision-related & Not reported in abstract \\ \hline
+Ghorbani et al. \cite{ghorbani2026motorcycle} & Motorcycle POV & Unspecified & Per-frame LLM safety advice & None & No split (rule/prompt only) \\ \hline
+Poribohon-BD / BadODD / Jamee et al. \cite{tabassum2020poribohon, baig2024badodd, jamee2025helmet} & Street / car camera & Bangladesh mixed traffic & 2D vehicle or helmet detection & None & Image-level splits \\ \hline
+\textbf{This Thesis (Proposed)} & \textbf{Helmet POV} & \textbf{Bangladesh mixed traffic} & \textbf{3 risk levels (Safe, Caution, Danger) + TTC} & \textbf{Marked events binned ($<1.5$, $1.5\text{--}4.5$, $\ge 6.0\text{ s}$)} & \textbf{5-fold video-level CV} \\ \hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\subsection{Benchmarking Differences and Evaluation Implications}
+Because existing dashcam benchmarks and our helmet-POV task differ in problem formulation, published DAD AP and mTTA numbers cannot be compared directly on the same scale without accounting for protocol differences, summarized in Table~\ref{tab:protocol_diff}.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{Structural Differences Between Standard Dashcam Benchmarks and Our Full-Ride Helmet-POV Protocol}
+\label{tab:protocol_diff}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Evaluation Aspect} & \textbf{Standard Dashcam Benchmarks (e.g., DAD)} & \textbf{This Thesis (Helmet-POV Protocol)} \\ \hline
+Unit of prediction & Per-frame score inside pre-trimmed 5 s clips & Risk class + continuous TTC per 2.4 s window \\ \hline
+Target classes & Binary (accident vs. normal) & Ordinal 3-class (Safe, Caution, Danger) + TTC \\ \hline
+Event location & Fixed frame (e.g., frame 90 in DAD) & Arbitrary timestamps across unscripted full rides \\ \hline
+Primary metrics & Clip AP, threshold-averaged mTTA, TTA@R80 & Window Macro-F1, ROC-AUC, Risky Recall, Ordinal MAE; full-video Event Recall, Mean TTA, False Alarms/min, AP \\ \hline
+Data partitioning & Fixed clip-level train/test split & Strict 5-fold video-level cross-validation \\ \hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+These structural differences carry three direct implications for our experimental design in Chapter~\ref{chap:exp_results}:
+\begin{enumerate}
+    \item \textbf{Reporting False-Alarm Rate Alongside Warning Lead Time:} Because AP and TTA trade off, a rider-facing warning system is unusable in dense traffic if it fires continuously. Evaluating dense full-video scoring with \textit{false alarms per minute of safe riding} alongside event recall, mean TTA, and AP measures practical usability directly.
+    \item \textbf{Retaining a Non-Learned Physical Baseline:} Published deep anticipation papers rarely compare against simple physical heuristics. Evaluating a non-learned optical looming baseline ($\tau$) on the exact same detections and validation-tuned thresholds quantifies how much relational learning actually adds over raw bounding-box expansion.
+    \item \textbf{Cross-Dataset Transfer as Future Verification:} Because DAD clips carry fixed collision timestamps, relabeling DAD with our motorcycle TTE bins represents a direct future pathway for cross-benchmark comparison.
+\end{enumerate}
+
+\subsection{Gap Analysis}
+Synthesizing the reviewed literature reveals five concrete gaps that prevent direct transfer of existing accident anticipation methods to Bangladeshi motorcyclists:
+
+\begin{enumerate}
+    \item \textbf{Perception Blind Spots on Bangladeshi Road Users:} Standard video anticipation pipelines rely on COCO-pretrained detectors that fail to recognize pedal rickshaws, CNG auto-rickshaws, easy-bikes, and legunas. In our baseline evaluation on Bangladeshi street scenes, COCO-pretrained YOLO26x localized only 19.8\% of rickshaws, 31.6\% of easy-bikes, and 5.1\% of wheelbarrows---creating severe perceptual blind spots in South Asian mixed traffic \cite{tabassum2020poribohon, baig2024badodd}.
+    \item \textbf{Neglect of Helmet-POV Motorcycle Geometry and Head Motion:} Existing dashcam benchmarks \cite{chan2016anticipating, bao2020uncertainty, yao2023dota} assume stabilized four-wheel car cameras, while recent two-wheeler datasets either omit collision anticipation \cite{paturkar2026motor, paturkar2026motoverse} or lack trained temporal models \cite{ghorbani2026motorcycle}. Helmet footage introduces strong head-induced camera rotation and persistent lower-frame occlusions from the rider's own handlebars, mirrors, and arms that standard pipelines erroneously track as external hazards.
+    \item \textbf{Absence of Vehicle Telemetry on Motorcycles:} While multimodal surveys highlight ego-vehicle behavior \cite{fang2024vision, lee2024blackicenet}, typical motorcycles in Bangladesh lack accessible CAN-bus logs, and dashboard gauges are often out of a helmet camera's field of view. Ego dynamics must instead be estimated directly from video camera motion alongside monocular looming cues ($\tau$) \cite{lee1976tau}.
+    \item \textbf{Tracking Fragmentation and Single-Token Fusion Pitfalls:} Running multi-object tracking independently on short low-FPS clips discards detections and leaves interaction graphs sparse. Likewise, compressing an entire modality into a single pooled key token before cross-attention collapses softmax weights trivially to $1.0$, preventing genuine frame-by-frame multimodal interaction.
+    \item \textbf{Temporal Data Leakage and Post-Hoc Crash Recognition:} Clip-level random splits allow overlapping sequences from the same ride to appear in both training and test sets, inflating performance. Simultaneously, labeling windows in which impact is already visible measures crash \textit{recognition} rather than true \textit{anticipation}. Rigorous evaluation requires strict video-level cross-validation and causal event-anchored TTE bins calibrated to human reaction time \cite{green2000reaction}.
+\end{enumerate}
+
+The framework developed in this thesis directly addresses each gap by combining a Bangladesh-trained 17-class YOLO26m detector (\texttt{ODS\_New}), geometric ego-bike filtering, whole-video 15 FPS ByteTrack tracking, rider-centric GATv2 interaction graphs with head-motion compensation and monocular looming ($\tau$), cached frozen ViT-B/16 per-frame scene tokens, optical-flow camera-motion ego embeddings, and per-frame cross-attention fusion trained on causal 3-class TTE windows (\textit{Safe}, \textit{Caution}, \textit{Danger}) under 5-fold video-level cross-validation.
+
+\section{Summary}
+This chapter established the theoretical foundation and literature context for our research, covering YOLO object detection, ByteTrack tracking, Graph Attention Networks (GAT/GATv2), Vision and Temporal Transformers, optical looming ($\tau$), and human perception-brake reaction times \cite{redmon2016yolo, zhang2022bytetrack, velickovic2018gat, brody2022gatv2, dosovitskiy2021vit, vaswani2017attention, lee1976tau, green2000reaction}. Reviewing international dashcam anticipation benchmarks \cite{chan2016anticipating, bao2020uncertainty, yao2019a3d, fang2019dada, yao2023dota, nexar2025dataset, liao2024www}, two-wheeler rider-POV datasets \cite{paturkar2026motor, paturkar2026motoverse, ghorbani2026motorcycle}, and Bangladeshi traffic perception and safety studies \cite{tabassum2020poribohon, baig2024badodd, jamee2025helmet, tahmid2025survey, rahman2025realtime} identified five key research gaps and structural evaluation requirements. These findings directly govern the causal dataset construction and multimodal system architecture presented in Chapter~\ref{chap:methodology}.

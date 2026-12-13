@@ -1,0 +1,325 @@
+\chapter{Methodology}
+\label{chap:methodology}
+\raggedbottom
+\graphicspath{{input/}{inputs/}{./}{figures/}{images/}}
+\DeclareGraphicsExtensions{.jpeg,.jpg,.png,.pdf}
+
+% Prevent vertical centering on float pages and reduce excess white space around figures/tables
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\section{Introduction/Overview}
+Estimating road accident risk from a helmet-mounted motorcycle camera requires more than recognizing objects in a single frame. On Bangladeshi streets, hazardous situations develop over several seconds through the combined effect of road layout, surrounding vehicles closing in, and the rider's own speed and steering. Treating risk prediction as static image classification or relying only on raw bounding boxes misses these moving interactions.
+
+To handle this setting properly, we built a modular multimodal spatiotemporal risk anticipation framework around four practical principles:
+\begin{enumerate}
+    \item \textbf{Three Synchronized Input Streams and Temporal Fusion:} Each traffic window combines a rider-centric object interaction graph (Bangladesh-trained YOLO26m, ByteTrack, and GATv2), global scene embeddings (frozen ViT-B/16), and rider ego-motion estimated directly from video optical flow, fused through a Temporal Transformer and per-frame cross-attention.
+    \item \textbf{Strict Causal Anticipation:} Every training and test window is anchored to its \textit{last} visible frame ($t_{\text{end}}$) and labeled by the remaining Time-to-Event (TTE) before an upcoming incident, so the model never sees the crash itself during anticipation.
+    \item \textbf{Helmet-POV Geometry and Head-Motion Handling:} Unlike car dashcams, helmet footage rotates with the rider's head and keeps the motorcycle's handlebars and mirrors inside the lower frame. Our pipeline filters out self-detections of the rider's own bike, subtracts background head rotation, and computes monocular optical looming ($\tau$) relative to the rider.
+    \item \textbf{Cached Feature Extraction and Leakage-Free Splits:} Expensive detection, tracking, optical-flow, and ViT passes run once per video and are cached on disk, separating feature extraction from sequence labeling and enforcing strict 5-fold video-level cross-validation across multiple random seeds.
+\end{enumerate}
+
+\noindent All scripts, configuration files, annotation utilities, and demo tools referenced in this chapter are maintained in our project repository \cite{arnob2026thesisrepo}. Compared with our early proposal prototype (roughly 30M parameters), an engineering audit uncovered several failure modes---including clip-level split leakage, false tracks on the rider's own handlebars, tracking loss across short clips, clipped velocities, unnormalized manual telemetry, single-token cross-attention collapse, and overfitting at higher hidden dimensions ($d_{\text{model}} = 128$). The final redesigned framework described below is regularized and compact at \textbf{0.39 M trainable parameters} ($d_{\text{model}} = 64$, dropout $0.4$) with all visual backbones frozen.
+
+\section{Dataset}
+No existing public dataset combines dense local Bangladeshi vehicle bounding boxes with event-labeled helmet-POV motorcycle crash footage. We therefore organize our data into two tiers: (1) a Bangladeshi road-scene object detection dataset (\texttt{ODS\_New}) used to fine-tune the detector, and (2) a curated collection of Bangladeshi helmet-POV motorcycle videos annotated for causal risk anticipation.
+
+\subsection{Bangladesh Traffic Detection Dataset (\texttt{ODS\_New})}
+Standard detectors pretrained on MS COCO struggle on Bangladeshi roads because common local vehicles---pedal rickshaws, CNG auto-rickshaws, battery-powered easy-bikes, legunas, and bhotbhotis---are absent from COCO. To address this gap without hand-drawing tens of thousands of boxes from scratch, we fine-tune our detector on \texttt{ODS\_New}, a labeled Bangladeshi street dataset containing \textbf{17,326 frames} and \textbf{81,542 bounding boxes} across \textbf{17 local traffic classes}, covering normal daylight, rainy, and foggy scenes.
+
+For collision-risk modeling, the 17 fine-grained \texttt{ODS\_New} labels are mapped into \textbf{10 risk-pipeline groups} inside \path{configs/detector_ods.yaml} and \path{configs/config.yaml} \cite{arnob2026thesisrepo}, as shown in Table~\ref{tab:ods_class_mapping}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Mapping of 17 \texttt{ODS\_New} Bangladeshi Road-User Classes to 10 Risk-Pipeline Groups}
+\label{tab:ods_class_mapping}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Pipeline Group} & \textbf{Mapped \texttt{ODS\_New} Classes} & \textbf{Risk-Modeling Role} \\ \hline
+\texttt{car} & Car, MPV & Standard four-wheel passenger vehicle \\ \hline
+\texttt{motorcycle} & Motorbike & Fast, narrow two-wheel traffic agent \\ \hline
+\texttt{bicycle} & Bicycle & Vulnerable non-motorized two-wheeler \\ \hline
+\texttt{pedestrian} & Pedestrian & Highly vulnerable road user \\ \hline
+\texttt{bus} & Bus, Leguna & Large or medium passenger transport \\ \hline
+\texttt{truck} & Truck, Pickup, Van & Heavy or commercial freight vehicle \\ \hline
+\texttt{rickshaw} & Rickshaw, ShoppingVan & Slow, erratic three-wheeler or utility van \\ \hline
+\texttt{cng} & CNG & Agile motorized three-wheeler (auto-rickshaw) \\ \hline
+\texttt{easy\_bike} & Easybike & Battery-powered three-wheeler \\ \hline
+\texttt{slow\_vehicle} & Bhotbhoti, PowerTiller, Wheelbarrow & Slow, irregular rural or urban utility vehicle \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Helmet-POV Motorcycle Riding Video Dataset}
+The spatiotemporal risk dataset consists of first-person helmet-mounted motorcycle riding videos recorded across Bangladeshi city streets, congested intersections, narrow lanes, and regional highways \cite{msivlogs2024dhaka, akash2024bd}. Public riding videos and peer-contributed clips were downloaded at up to 1080p resolution without audio using \texttt{yt-dlp}, deduplicated (19 byte-identical duplicate clips, \texttt{151.mp4}--\texttt{169.mp4}, were isolated in \path{data/raw_videos_duplicates/}), and filtered for usable first-person footage. Table~\ref{tab:youtube_sources} lists representative deduplicated public YouTube riding sources from the collection.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Representative Deduplicated Public YouTube Helmet-POV Riding Video Sources Used in the Dataset}
+\label{tab:youtube_sources}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{ID} & \textbf{Public YouTube URL} & \textbf{ID} & \textbf{Public YouTube URL} \\ \hline
+A-20 & \url{https://www.youtube.com/watch?v=vaNElJi2ziQ} & R\_10 & \url{https://www.youtube.com/shorts/V4d2Q55DqFg} \\ \hline
+A-21 & \url{https://www.youtube.com/watch?v=XQ_ha5_4XVA} & R\_11 & \url{https://www.youtube.com/shorts/uYB5TmhgB70} \\ \hline
+A-22 & \url{https://www.youtube.com/watch?v=2_lOisS2MRI} & R\_12 & \url{https://www.youtube.com/watch?v=X7pm4KjGnIo} \\ \hline
+A-23 & \url{https://www.youtube.com/watch?v=czxbhl0SmpQ} & R\_13 & \url{https://www.youtube.com/watch?v=UDw3cpysfK4} \\ \hline
+R\_1 & \url{https://www.youtube.com/watch?v=AGMM4h8XWdQ} & I-1 & \url{https://www.youtube.com/watch?v=28kXaun653M} \\ \hline
+R\_2 & \url{https://www.youtube.com/watch?v=hPSFOBnHqrQ} & I-2 & \url{https://www.youtube.com/watch?v=GtGCxgr1YJA} \\ \hline
+R\_3 & \url{https://www.youtube.com/watch?v=6SRwFEv-RhY} & I-3 & \url{https://www.youtube.com/watch?v=1_6opAYH7uw} \\ \hline
+R\_4 & \url{https://www.youtube.com/watch?v=Bin1eN6eykE} & I-5 & \url{https://www.youtube.com/watch?v=x5awTslitSA} \\ \hline
+R\_5 & \url{https://www.youtube.com/shorts/22solzIsC-w} & I-7 & \url{https://www.youtube.com/watch?v=clBpEvPqyqI} \\ \hline
+R\_6 & \url{https://www.youtube.com/watch?v=EP2J08H7lxM} & I-8 & \url{https://www.youtube.com/watch?v=tWWmJKvenDc} \\ \hline
+R\_7 & \url{https://www.youtube.com/watch?v=zh25PaB7bEA} & I-12 & \url{https://www.youtube.com/watch?v=R0DglpomU6c} \\ \hline
+R\_8 & \url{https://www.youtube.com/watch?v=mF7Wm7nVFtc} & I-13 & \url{https://www.youtube.com/watch?v=9_WTNAohkfw} \\ \hline
+R\_9 & \url{https://www.youtube.com/watch?v=q299BkZzZDI} & I-14 & \url{https://www.youtube.com/watch?v=iFyn3Is1NEA} \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Data Selection and Annotation Protocol}
+Both dataset tiers follow strict selection, annotation, and partitioning rules so that training and test partitions never share overlapping scenes:
+
+\begin{itemize}
+    \item \textbf{Block-Based Split for \texttt{ODS\_New} (Detector Tier):} Consecutive frames in \texttt{ODS\_New} come from continuous street videos. Splitting frames randomly would place near-duplicate images in both training and test sets and inflate mAP. Instead, \path{tools/detector/prepare_ods.py} divides frames into \textbf{80\% train / 10\% validation / 10\% test} in contiguous blocks of \textbf{50 frames} using filesystem hard links (so the original dataset stays untouched) \cite{arnob2026thesisrepo}. Rainy and foggy subsets are split separately so every partition includes adverse weather, 300 random block shuffles are searched and refined by block swaps until every class has roughly 10\% of its boxes in validation and test, and 112 boxes extending slightly past image edges are clipped cleanly in the processed copy.
+    \item \textbf{Interactive Event-Anchored Annotation (Risk Tier):} Rather than assigning subjective risk labels to individual clips, we wrote an interactive Python annotation player (\path{tools/mark_collisions.py}) that writes structured timestamps to \path{data/annotations/collision_events.json} \cite{arnob2026thesisrepo}. Annotators pause and step frame by frame (\texttt{a}/\texttt{d} for $\pm 1$ frame, \texttt{j}/\texttt{l} for $\pm 1\text{ s}$, \texttt{J}/\texttt{L} for $\pm 10\text{ s}$) before pressing a key so every timestamp is accurate to the exact frame:
+    \begin{itemize}
+        \item \texttt{c} (\texttt{collision}): first frame of physical contact with another road user or object (or first visible impact jolt if contact is occluded).
+        \item \texttt{n} (\texttt{near\_miss}): point of closest approach without contact where a collision was avoided only through sudden braking or swerving (routine close traffic is not marked).
+        \item \texttt{x} (\texttt{loss\_of\_control}): first visible sign of a skid, wobble, tank-slap, or solo fall without another vehicle making contact.
+        \item \texttt{[} \dots \texttt{]} (\texttt{ignore}): non-riding intervals such as intros, title cards, replays, slow motion, jump cuts, black frames, or static post-crash camera footage.
+    \end{itemize}
+    Six consistency rules govern every marking session: never mark while video is playing; always wrap replays in an \texttt{ignore} range; mark only the \textit{first} moment of a chain incident (one incident = one mark); mark truly separate incidents separately even if close together; save event-free rides as \texttt{done} (\texttt{s}) so they contribute valid \textit{Safe} windows; and never manually mark crash aftermath since the pipeline excludes it automatically.
+    \item \textbf{Annotation Protocol and Single-Annotator Scope:} We designed a three-annotator workflow (\path{docs/collision_marking_guide.md}) incorporating MD5 hash checks, a 10-video calibration set, and a 20-video blind overlap set targeting Fleiss' $\kappa \ge 0.8$ for event presence, $\ge 85\%$ event-type agreement, and $< 0.3\text{ s}$ mean absolute timing deviation from the median. For the completed thesis dataset evaluated in Chapter~\ref{chap:exp_results}, all event timestamps across the full corpus were annotated by a single annotator following the six frame-accurate rules above; measuring multi-annotator agreement on the overlap set remains planned follow-up work.
+\end{itemize}
+
+Figure~\ref{fig:annotation_tool} shows the interactive annotation script open on a Bangladeshi helmet-POV clip during frame-accurate event marking. The top status bar displays the active filename, current timestamp and frame number, total marked events and ignore ranges, and playback speed; the bottom timeline renders green \texttt{near\_miss}, red \texttt{collision}, and shaded \texttt{ignore} intervals directly beneath the video preview alongside the keyboard shortcut legend.
+
+\begin{figure}[!htbp]
+    \centering
+    \fbox{\includegraphics[width=0.95\textwidth, height=0.45\textheight, keepaspectratio]{annotation_tool}}
+    \caption{Interactive collision-marking interface (\protect\path{tools/mark_collisions.py}) displaying frame-level playback controls, real-time timestamp and event counters, color-coded event/ignore timeline markers, and shortcut bindings on a Bangladeshi helmet-POV riding clip.}
+    \label{fig:annotation_tool}
+\end{figure}
+
+Across the final annotated dataset in \path{collision_events.json}, \textbf{192 videos} were marked \texttt{done}, of which \textbf{172 videos} produced usable sequence windows spanning \textbf{6.8 hours} of riding footage (the remaining 20 videos yielded no usable windows after ignore-range and aftermath filtering). Of the 172 usable videos, \textbf{71 videos} contain only safe riding with no safety-critical events. Across the corpus, \textbf{751 events} were marked: \textbf{631 near-misses (84\%)}, \textbf{102 loss-of-control incidents (14\%)}, and \textbf{18 collisions (2\%)}. Of these, \textbf{421 events} have clean, scoreable pre-event lead-up windows inside the 6-second anticipation window across the test folds, alongside \textbf{205 minutes} of densely scored safe riding.
+
+\begin{itemize}
+    \item \textbf{Strict 5-Fold Video-Level Cross-Validation:} Adjacent 2.4-second risky windows share 10 of their 12 frames. Random window splitting leaks near-identical frames across train and test sets and inflates performance. Our pipeline therefore splits strictly \textbf{by video} using 5-fold cross-validation (\texttt{cv.folds = 5}, global \texttt{seed = 42}) stratified by event presence: event videos are sorted, shuffled, and dealt round-robin across Folds 0--4, followed directly by event-free videos to balance fold counts. For each run $k \in \{0,1,2,3,4\}$, Fold $k$ is the unseen test set, Fold $(k+1)\bmod 5$ is the validation set, and the remaining three folds form the training set. Running all five folds tests every video exactly once. Table~\ref{tab:annotation_summary} shows the final fold-by-fold window distribution across all 172 usable videos.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Final 5-Fold Video-Level Causal Window Distribution Across All 172 Usable Videos (6,784 Total Sequences)}
+\label{tab:annotation_summary}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|}
+\hline
+\textbf{Fold} & \textbf{Videos} & \textbf{Safe (0)} & \textbf{Caution (1)} & \textbf{Danger (2)} & \textbf{Total} \\ \hline
+0 & 34 & 614 & 385 & 253 & 1,252 \\ \hline
+1 & 36 & 642 & 331 & 214 & 1,187 \\ \hline
+2 & 34 & 556 & 464 & 313 & 1,333 \\ \hline
+3 & 33 & 672 & 632 & 402 & 1,706 \\ \hline
+4 & 35 & 634 & 412 & 260 & 1,306 \\ \hline
+\textbf{Total} & \textbf{172} & \textbf{3,118 (46\%)} & \textbf{2,224 (33\%)} & \textbf{1,442 (21\%)} & \textbf{6,784} \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Data Preprocessing}
+Our preprocessing pipeline decouples heavy per-video perception from sequence labeling. Heavy perception steps run once per video through \path{pipelines/build_video_cache.py} and save cached frames (resized to $640 \times 384$), detections, tracks, camera motion, graphs, and ViT embeddings under \path{data/video_cache/<video_id>/} \cite{arnob2026thesisrepo}. Next, \path{tools/make_event_sequences.py} reads \path{collision_events.json} and each video's cached frame count (\path{meta.json}) to write a lightweight manifest (\path{data/manifests/sequences.csv}) storing references \texttt{(video\_id, start, end, risk\_level, tte, event\_type, event\_time, t\_end, fold, split)} without duplicating any frames or tensors. Changing risk bins, strides, or window lengths therefore takes seconds rather than hours.
+
+Figure~\ref{fig:preprocessing_flowchart} illustrates the end-to-end preprocessing workflow, tracing how raw helmet-POV videos pass through parallel frame-accurate annotation and per-video feature caching before converging into the causal sequence manifest used for 5-fold training.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.95\textwidth, height=0.76\textheight, keepaspectratio]{preprocessing_flowchart}
+    \vspace{-4pt}
+    \caption{End-to-end data preprocessing and causal sequence generation flowchart from helmet-POV video collection and event marking (\protect\path{collision_events.json}) through decoupled feature caching and 5-fold causal manifest generation (\protect\path{sequences.csv}).}
+    \label{fig:preprocessing_flowchart}
+\end{figure}
+
+\subsubsection{Temporal Windowing and Causal Time-to-Event (TTE) Labeling}
+Videos are sampled uniformly at \textbf{5 FPS} (one frame every 0.2 s) and sliced into chronological windows of \textbf{12 consecutive frames} (\textbf{2.4 s}). Each window is identified by its final frame index $\text{end}$ ($\text{start} = \text{end} - 11$) and end timestamp $t_{\text{end}} = \text{end} / 5$.
+
+Each window's causal Time-to-Event (TTE) is measured strictly from its final visible frame to the next upcoming event:
+\begin{equation}
+\text{TTE} = t_{\text{event}} - t_{\text{end}}
+\label{eq:tte_causal}
+\end{equation}
+Because $t_{\text{end}} < t_{\text{event}}$, no frame from the collision itself ever enters the model. TTE values are mapped into \textbf{three ordered risk levels} tailored to urban motorcycle riding and human perception-brake reaction time \cite{green2000reaction}, as listed in Table~\ref{tab:tte_bins}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Causal Time-to-Event (TTE) Risk Labeling Bins (Final 3-Class Motorcycle Profile)}
+\label{tab:tte_bins}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{1.6cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{TTE Range (s)} & \textbf{Class ID} & \textbf{Risk Level} & \textbf{Physical Interpretation} \\ \hline
+$[0.0,\; 1.5)$ & 2 & Danger & Inside rider perception-brake reaction time ($\approx$1.0--1.5 s); collision practically unavoidable \\ \hline
+$[1.5,\; 4.5)$ & 1 & Caution & Conflict developing; avoidable through timely braking, swerving, or path adjustment \\ \hline
+$[4.5,\; 6.0)$ & --- & \textit{Skipped Buffer} & Ambiguous transition zone excluded to keep a clean margin \\ \hline
+$\ge 6.0$ or None & 0 & Safe & Normal riding with no imminent conflict ahead \\ \hline
+\end{tabularx}
+\end{table}
+
+Compared with standard four-wheel car thresholds (typically 2 / 4 / 6 / 8 s), these bins are compressed because motorcycles in dense Bangladeshi traffic ride at tighter gaps and can lean or swerve later than cars. Skipping the $[4.5,\, 6.0)\text{ s}$ buffer stops early warning cues from being mislabeled as \textit{Safe} without stretching the \textit{Caution} zone too far back.
+
+\textbf{Motivation for the 3-Class Consolidation:} Our initial prototype divided $[1.5,\, 4.5)\text{ s}$ into two separate 1.5-second bins---\textit{Slight} ($[3.0,\, 4.5)\text{ s}$) and \textit{Moderate} ($[1.5,\, 3.0)\text{ s}$)---forming a 4-class setup (archived in \path{configs/config_4class.yaml} and \path{runs/four_class/}). Across 5 folds $\times$ 3 seeds, those two middle classes performed near chance (F1 scores of 0.09 and 0.10, yielding 0.308 overall macro-F1), because a 1.5-second bin width sits close to human marking precision (0.2 s per sampled frame plus annotator offset) and scenes 2.0 s versus 3.5 s before a near-miss often look visually indistinguishable. Merging them into a single \textit{Caution} class preserves identical windows, folds, and \textit{Danger} labels while giving the classifier well-supported boundaries.
+
+\subsubsection{Window Filtering and Dual-Density Sampling}
+Before writing sequences to the manifest, \path{utils/windows.py} applies four strict drop rules \cite{arnob2026thesisrepo}:
+\begin{enumerate}
+    \item \textbf{Ignore-Range Overlap:} Any window touching an annotated \texttt{ignore} segment (intro, replay, slow motion, or overlay) is dropped.
+    \item \textbf{Post-Event Aftermath Skip:} Any window overlapping $[t_{\text{event}},\, t_{\text{event}} + \Delta_{\text{skip}}]$ is removed, with $\Delta_{\text{skip}} = 5.0\text{ s}$ after \texttt{collision} and \texttt{loss\_of\_control} (so fallen bikes or roadside stops are never labeled \textit{Safe}) and $\Delta_{\text{skip}} = 1.0\text{ s}$ after \texttt{near\_miss}, where normal riding resumes right away and a separate subsequent incident can keep its own lead-up windows.
+    \item \textbf{Edit-Cut Guard:} If a window sits within 6.0 s of an event but an \texttt{ignore} range lies completely between $t_{\text{end}}$ and $t_{\text{event}}$, the video was cut and the elapsed gap is invalid; the window is dropped.
+    \item \textbf{Buffer Exclusion:} Windows falling inside $[4.5,\, 6.0)\text{ s}$ are excluded.
+\end{enumerate}
+
+Remaining valid windows are sampled at two densities to limit class imbalance:
+\begin{itemize}
+    \item \textbf{Risky Windows (Classes 1--2):} Sampled densely with \texttt{risk\_stride = 2} frames (0.4 s step), producing roughly \textbf{11 risky windows per marked event} (4 Danger and 7 Caution).
+    \item \textbf{Safe Windows (Class 0):} Sampled without overlap at \texttt{safe\_stride = 12} frames (2.4 s step), and capped at \texttt{max\_safe\_per\_video = 40} evenly spaced windows per ride so long quiet videos do not overwhelm risky samples. Across the 6,784 sequences, 1,466 safe windows have no subsequent event in the video (empty \texttt{tte}), which is safely ignored by the masked TTE loss.
+\end{itemize}
+
+Table~\ref{tab:sampling_worked_example} illustrates how a single collision at $t = 60.0\text{ s}$ maps to candidate window end-frames under default parameters (5 FPS, 12-frame windows, risk stride 2).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Worked Sequence Sampling Example Around a Single Collision Marked at $t = 60.0\text{ s}$}
+\label{tab:sampling_worked_example}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.9cm}|}
+\hline
+\textbf{Class} & \textbf{TTE Range} & \textbf{$t_{\text{end}}$ Range} & \textbf{Window End Frames} & \textbf{Count} \\ \hline
+Danger (2) & 0.0--1.5 s & 58.6--59.8 s & 293, 295, 297, 299 & 4 \\ \hline
+Caution (1) & 1.5--4.5 s & 55.8--58.2 s & 279, 281, \dots, 291 & 7 \\ \hline
+\textit{Buffer} & 4.5--6.0 s & 54.2--55.4 s & --- & 0 (skipped) \\ \hline
+Safe (0) & $\ge 6.0\text{ s}$ & $\le 54.0\text{ s}$ & 11, 23, 35, \dots (every 12) & $\le 40$/video \\ \hline
+\textit{Aftermath} & --- & starts $\le 65.0\text{ s}$ & ends $\le 336$ & 0 (dropped) \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Proposed Methodology and Design}
+Each 12-frame sequence flows through three cached per-frame input streams---object interaction graphs, global scene tokens, and camera-motion ego features---before temporal modeling and per-frame cross-attention combine them into dual prediction heads. Figure~\ref{fig:pipeline} gives an overview of the complete pipeline, from raw video to prediction.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{inputs/fig_pipeline_overview_a4.pdf}
+  \caption{End-to-end pipeline. Each helmet-camera video is processed once into a per-video cache. Frames sampled at 5\,fps feed a frozen ViT (scene embedding) and optical-flow ego-motion estimation. Detection and tracking run at 15\,fps so that track identities stay stable, and the estimated camera motion removes head motion from object velocities in the rider-centric interaction graph. Marked collision times label every 12-frame window by its time-to-event (TTE), measured at the window's last frame. Folds are grouped by video. The fusion model (Figure~\ref{fig:architecture}) predicts the risk class (safe: TTE $\geq$ 6\,s or no event; caution: 1.5--4.5\,s; danger: $<$1.5\,s; 4.5--6\,s skipped) and the TTE.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Bangladesh-Specific Road-User Detection and Ego-Bike Filtering}
+Road users are detected using our fine-tuned \textbf{YOLO26m} model trained on \texttt{ODS\_New} (640 px input resolution, confidence threshold $0.25$, IoU threshold $0.45$, and class-agnostic NMS enabled so competing fine-grained classes produce one clean box per vehicle; test mAP@50 $= 0.83$) \cite{arnob2026thesisrepo}. Its 17 class outputs map into the 10 risk-pipeline groups (Table~\ref{tab:ods_class_mapping}), and detector weights stay frozen during risk-model training to save GPU memory and prevent overfitting.
+
+In helmet-POV footage, the rider's own handlebars, mirrors, fuel tank, and arms occupy the bottom center of the frame. During our audit, boxes touching the bottom 5\% of the frame (\texttt{min\_bottom = 0.95}) and spanning at least 25\% of frame width (\texttt{min\_width = 0.25}) accounted for 25\% of all raw tracks---and 72\% of motorcycle tracks---creating false zero-distance collision links. Because \texttt{ODS\_New} lacks an \texttt{ego\_vehicle} class, a geometric \textbf{ego-filter} (\texttt{ego\_filter}) removes wide bottom-edge detections belonging to \texttt{motorcycle}, \texttt{bicycle}, or \texttt{pedestrian} before tracking and graph creation. (Our codebase also provides an optional 10-class CVAT fine-tuning workflow in \path{configs/detector.yaml} for adding an explicit \texttt{ego\_vehicle} class on hand-corrected helmet frames.)
+
+\subsection{Whole-Video Multi-Object Tracking and Kinematic Feature Engineering}
+Running a tracker separately inside 12-frame clips at 5 FPS breaks object identities whenever the rider turns their head, discarding up to 75\% of detections and leaving nearly 40\% of frames with empty graphs. Instead, we run \textbf{ByteTrack} \cite{zhang2022bytetrack} continuously across the \textbf{entire video at 15 FPS} (\texttt{fps\_multiplier = 3}, \texttt{track\_thresh = 0.3}, \texttt{match\_thresh = 0.8}, \texttt{track\_buffer = 5} sampled frames / 1 s) before downsampling tracks onto the 5 FPS sequence grid. Tracks shorter than 3 dense frames (0.2 s) are filtered out as detector jitter.
+
+For every tracked external road user $i$ at frame $t$, we build a 23-dimensional normalized node vector (\texttt{[cx, cy, w, h, vx, vy, acc, dist\_to\_rider, bearing\_sin, bearing\_cos, looming, tau, is\_ego]} plus a 10-class one-hot vector) incorporating three geometric and numerical safeguards:
+\begin{enumerate}
+    \item \textbf{Head-Motion Compensation:} Global frame-to-frame camera motion is subtracted from raw image-space object velocities so motion features capture real relative movement rather than helmet rotation.
+    \item \textbf{Signed Log-Scaled Kinematics:} Hard linear clamping previously saturated 22\% of velocities and 70\% of accelerations at $\pm 1$. We replace linear clamping with smooth signed log scaling (normalized by \texttt{velocity\_scale = 20.0 px/s} and \texttt{accel\_scale = 50.0 px/s$^2$}):
+    \begin{equation}
+    \tilde{v} = \frac{1}{4}\,\text{sign}(v)\cdot \ln\!\left(1 + \frac{|v|}{s}\right)
+    \label{eq:log_scale}
+    \end{equation}
+    where $s$ is the velocity or acceleration scale; the factor $1/4$ keeps typical values near the unit range. This preserves low-speed sensitivity while compressing abrupt spikes smoothly.
+    \item \textbf{Ego-Centric Geometry and Monocular Looming ($\tau$):} Relative to the normalized rider anchor box \texttt{[0.5, 0.85, 0.5, 0.3]}, each node encodes Euclidean distance to the rider, bearing ($\sin\theta_i, \cos\theta_i$), box-height looming rate $\dot{h}_i / h_i$ (capped at $3.0\text{ s}^{-1}$), and monocular optical looming Time-to-Collision \cite{lee1976tau}:
+    \begin{equation}
+    \tau_i = \min\!\left(\frac{h_i}{\max(\dot{h}_i,\, \epsilon)},\; 6.0\right)
+    \label{eq:looming_ttc}
+    \end{equation}
+    where $h_i$ is bounding-box height and $\epsilon = 10^{-6}$ avoids division by zero. Because $\tau_i$ requires no LiDAR or speedometer, it provides a direct physical urgency cue from monocular helmet video.
+\end{enumerate}
+
+\subsection{Rider-Centric Frame-Level Interaction Graphs and GATv2}
+Collision risk depends on how road users move relative to both the rider and one another. For each frame $t \in \{1,\dots,12\}$, we build one PyTorch Geometric directed graph $\mathcal{G}_t = (\mathcal{V}_t, \mathcal{E}_t)$ under a \textbf{1 frame = 1 graph} contract (\path{features/graph_builder.py}):
+\begin{itemize}
+    \item \textbf{Nodes ($\mathcal{V}_t$):} All valid tracked external road users in frame $t$ plus a dedicated \textbf{rider (ego) node} (\texttt{is\_ego = 1}) anchored at \texttt{[0.5, 0.85, 0.5, 0.3]}.
+    \item \textbf{Sparse Edges ($\mathcal{E}_t$):} External agents connect via sparse \textbf{$K$-Nearest Neighbors} ($K = 4$) to avoid noisy complete graphs in dense traffic, while the rider node links directly to surrounding road users to model immediate ego conflicts.
+    \item \textbf{Edge Features:} Each directed edge $(u, v)$ carries four features: pairwise proximity, longitudinal relative velocity, lateral relative velocity, and \textbf{geometric rectangle-overlap TTC} under a constant-velocity model (capped at $10.0\text{ s}$).
+\end{itemize}
+
+A 2-layer, 4-head \textbf{Graph Attention Network (GATv2)} \cite{brody2022gatv2} with hidden dimension $64$ processes each frame graph $\mathcal{G}_t$, using the four edge features inside its attention scores. Dynamic multi-head attention can assign higher weights to close, fast-closing hazards (such as a swerving rickshaw or oncoming bus) while down-weighting distant background traffic. For each frame, the mean of all node embeddings is concatenated with the rider node's own embedding and projected to a 64-dimensional graph token, yielding one relational token per frame across the 12-frame sequence.
+
+\subsection{Scene Context, Ego-Motion, and Temporal Encoders}
+Alongside the GATv2 object-graph branch, two additional cached streams and a temporal encoder provide scene and motion context:
+\begin{enumerate}
+    \item \textbf{Global Scene Context (Cached Frozen ViT-B/16):} Each frame is resized to $224 \times 224$ and passed once through a frozen pretrained Vision Transformer (\texttt{google/vit-base-patch16-224-in21k}) \cite{dosovitskiy2021vit} to extract a 768-dimensional semantic scene token capturing road width, intersections, lighting, weather, and traffic density. Embeddings for both original and horizontally mirrored frames (\texttt{flip\_aug = true}) are precomputed in \path{data/video_cache/} and fed forward as per-frame token sequences ($[B, T, 768]$).
+    \item \textbf{Camera-Motion Ego Dynamics Encoder:} Because motorcycle dashboards are rarely visible in helmet video---and manual speed guesses introduce annotator bias---we estimate a \textbf{6-dimensional optical-flow ego-motion vector} per frame (\path{features/ego_motion.py}): horizontal and vertical translation $(t_x, t_y)$, camera rotation, log-scale expansion, overall flow magnitude, and RANSAC inlier ratio. Features are projected via a lightweight MLP into per-frame ego tokens ($d_{\text{model}} = 64$).
+    \item \textbf{Temporal Transformer Encoder:} At every frame, the scene, graph, and ego tokens are concatenated and linearly mixed into one 64-dimensional token. A learnable \texttt{[CLS]} token is prepended to the 12 mixed tokens, sinusoidal positional encodings are added, and a 2-layer, 4-head \textbf{Temporal Transformer Encoder} (\texttt{dim\_feedforward = 256}) \cite{vaswani2017attention} processes the sequence. Its \texttt{[CLS]} output $h$ summarizes how the traffic conflict develops across the 2.4-second window.
+\end{enumerate}
+
+\subsection{Per-Frame Cross-Attention Multimodal Fusion}
+Risk depends on context-specific interactions across streams: rapid closing is benign on an open highway but hazardous inside a narrow, crowded intersection. Our codebase audit also identified a common fusion flaw: pooling a modality into a single key vector $[B, 1, d]$ forces softmax attention weights to collapse trivially to $1.0$. To keep attention informative, the \textbf{Cross-Attention Fusion} module uses the temporal summary $h$ as the query and attends separately over each stream's full \textbf{per-frame token sequence} ($[B, T, 64]$ with $T = 12$), so every attention is a real choice of \textit{which frames} of that stream matter. Each stream has its own 1-layer, 4-head cross-attention block (with residual connection, layer normalization, and a feed-forward layer), producing one attended vector per stream ($a_s$, $a_g$, $a_e$). The concatenation $[h; a_s; a_g; a_e]$ is passed through a two-layer MLP to the fused 64-dimensional representation $z$ that feeds both output heads. Figure~\ref{fig:architecture} shows the complete architecture and the parameter count of each part.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth, height=0.80\textheight, keepaspectratio]{inputs/fig_model_architecture_a4.pdf}
+    \caption{Model architecture for one 12-frame window (2.4\,s). Each stream is encoded frame by frame into 64-d tokens. The mixed per-frame tokens are summarized by a temporal Transformer into $h$, which then queries each stream's 12 tokens by cross-attention. The concatenation $[h; a_s; a_g; a_e]$ feeds an ordinal risk head and a time-to-event regression head. Dashed borders mark pre-computed inputs from frozen networks.}
+    \label{fig:architecture}
+\end{figure}
+
+Regularization choices were selected strictly on 5-fold validation performance during the initial 4-class phase: reducing hidden size from $d_{\text{model}} = 128$ (dropout $0.2$, learning rate $3 \times 10^{-4}$, checkpoint selection by macro-F1, which overfitted by epoch 1) to \textbf{$d_{\text{model}} = 64$, dropout $0.4$, learning rate $1 \times 10^{-4}$, and checkpoint selection by validation ROC-AUC} yielded a compact \textbf{0.39 M-parameter} network paired with synchronized horizontal-flip augmentation (\texttt{flip\_prob = 0.5}, mirroring box $x$-coordinates, graph bearings, ego-motion $t_x$/rotation, and cached mirrored ViT tokens).
+
+\subsection{Multi-Task Prediction Heads, Training, and Threshold Calibration}
+The fused representation feeds two joint output heads:
+\begin{enumerate}
+    \item \textbf{Ordinal Risk Classification Head:} Because risk classes follow the strict urgency order $0 < 1 < 2$ (\textit{Safe} $\rightarrow$ \textit{Caution} $\rightarrow$ \textit{Danger}), an ordinal head outputs two logits whose sigmoids give the cumulative probabilities $P(\text{risk} \ge 1)$ and $P(\text{risk} \ge 2)$ (made monotone by a cumulative minimum, and differenced to obtain the three class probabilities) so confusing \textit{Safe} with \textit{Danger} incurs a heavier penalty than adjacent-class mistakes. Inverse-frequency \textbf{class weighting} (\texttt{loss.class\_weights: auto}) is computed per training fold to mitigate class imbalance.
+    \item \textbf{Masked Continuous TTE Regression Head:} A small two-layer MLP head ($64 \rightarrow 32 \rightarrow 1$) estimates continuous Time-to-Event in seconds under \textbf{Smooth L1 Loss}. Because \textit{Safe} windows (Class 0) have no imminent crash timestamp, loss gradients are explicitly \textbf{masked} to active risky sequences (Classes 1--2).
+\end{enumerate}
+
+Both heads are optimized jointly as:
+\begin{equation}
+\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{ordinal}} + \lambda_{\text{TTC}} \cdot \mathcal{L}_{\text{TTE\_masked}}, \qquad \lambda_{\text{TTC}} = 0.5
+\label{eq:total_loss}
+\end{equation}
+Models are trained with \textbf{AdamW} (learning rate $10^{-4}$, weight decay $0.01$, gradient clipping $1.0$) and a cosine learning-rate schedule for up to 60 epochs (batch size 32, early stopping patience 12). On every fold and seed (seeds 42, 1, and 2), the epoch achieving the highest \textbf{validation ROC-AUC} is saved to \texttt{best.pt} and reloaded for evaluation.
+
+\textbf{Validation-Only Decision Threshold Tuning:} Under the default ordinal rule ($t_1 = t_2 = 0.5$), middle-class (\textit{Caution}) probabilities frequently straddle the boundary and are rarely predicted. To ensure fair evaluation across our model and all baselines without touching test data, \path{tools/tune_thresholds.py} selects two operating thresholds strictly on the \textbf{validation fold} and applies them unchanged to the held-out test fold:
+\begin{itemize}
+    \item \textbf{Ordinal Class Boundaries ($t_1, t_2$):} Grid-searched over $[0.05,\, 0.95]$ in steps of $0.025$ to maximize validation Macro-F1; a window is assigned the highest class $k$ satisfying $P(\text{risk} \ge k) \ge t_k$.
+    \item \textbf{Whole-Video Alarm Threshold:} Defining the continuous alarm score as $P(\text{risk} \ge \text{Caution})$, we select the highest threshold on validation that achieves at least $80\%$ validation event recall, balancing warning coverage against false alarms per minute of safe riding.
+\end{itemize}
+
+\section{Implementation}
+The entire system is implemented as a modular, YAML-configured Python repository \cite{arnob2026thesisrepo} designed to run reproducibly on a single consumer GPU (NVIDIA RTX 3060) with pinned dependencies (\path{requirements-lock.txt}) and built-in ablation toggles.
+
+\subsection{Software Stack and Modular Pipeline}
+All model dimensions, class maps, window settings, baseline parameters, and ablation switches reside in \path{configs/config.yaml} (with the archived 4-class settings preserved in \path{configs/config_4class.yaml}) and \path{configs/detector_ods.yaml}. Core libraries include \textbf{PyTorch 2.12} (CUDA 12.6), \textbf{Ultralytics 8.4} (YOLO26m/YOLO26x and ByteTrack), \textbf{PyTorch Geometric 2.7}, \textbf{HuggingFace Transformers 5.9}, \textbf{OpenCV 4.13}, \textbf{scikit-learn 1.8}, \textbf{SciPy 1.17}, \textbf{Streamlit 1.44}, and \textbf{imageio-ffmpeg}.
+
+The end-to-end workflow executes in six reproducible stages:
+\begin{enumerate}
+    \item \textbf{Detector Fine-Tuning:} Build 50-frame block splits on \texttt{ODS\_New} (\path{tools/detector/prepare_ods.py}), fine-tune YOLO26m (\path{tools/detector/train_ods.py}) for up to 150 epochs (patience 30, cosine LR, mosaic disabled for the final 15 epochs), and benchmark per-class mAP, 10-group accuracy, weather subsets, object sizes, and COCO YOLO26x comparison via \path{tools/detector/evaluate_detector.py}.
+    \item \textbf{Per-Video Feature Caching:} Run \path{pipelines/build_video_cache.py} to compute frozen YOLO26m detections, whole-video 15 FPS ByteTrack tracks, ego-bike filtering, optical-flow camera motion, rider-centric graphs, and frozen ViT-B/16 scene tokens (original and mirrored) once per video under \path{data/video_cache/<video_id>/}.
+    \item \textbf{Causal Manifest Generation:} Run \path{tools/make_event_sequences.py} on \path{data/annotations/collision_events.json} to generate \path{data/manifests/sequences.csv} with 3-class TTE labels, filtered windows, and deterministic 5-fold video assignments.
+    \item \textbf{Multi-Seed Training, Baselines, and Threshold Tuning:} Train the full model and modality ablations across 5 folds $\times$ 3 seeds (15 runs each) via \path{tools/run_experiments.py} (using \texttt{ablation.use\_vit}, \texttt{use\_gnn}, \texttt{use\_temporal}, \texttt{use\_ego}), run all six baselines under the identical protocol via \path{tools/run_baselines.py --tune}, tune class and alarm thresholds on validation via \path{tools/tune_thresholds.py}, and run Holm-corrected paired Wilcoxon signed-rank and bootstrap significance tests via \path{tools/significance.py}.
+    \item \textbf{Visual Quality Assurance:} Inspect filtered ego boxes, track IDs, and graph links directly on sampled frames using \path{tools/visualize_cache.py}.
+    \item \textbf{Inference and Playback Visualization:} Run dense window-by-window risk inference on arbitrary videos (\path{inference.py}) and review predictions interactively via the causal playback viewer (\path{tools/play_risk.py}) or inspect local vehicle detection in the Streamlit demo app (\path{tools/detector/detect_app.py}).
+\end{enumerate}
+
+\subsection{Interactive Detector Demo App and Causal Risk Playback Viewer}
+To support visual verification, qualitative error inspection, and thesis demonstrations, we built two local visualization tools \cite{arnob2026thesisrepo}:
+\begin{itemize}
+    \item \textbf{Streamlit Bangladesh Detector App (\path{tools/detector/detect_app.py}):} A single-file local browser interface ($\approx 330$ lines) configured via \path{.streamlit/config.toml} for 4 GB local uploads with zero external data transfer. It caches \path{runs/detector/ods_yolo26m/weights/best.pt} via \texttt{@st.cache\_resource}, exposes sidebar controls for confidence ($0.25$), NMS IoU ($0.70$), inference size (640/960/1280 px), class filtering, and a live toggle between the 17 raw \texttt{ODS\_New} classes and 10 pipeline groups, and runs a fresh ByteTrack instance per video with resolution-scaled OpenCV rendering. To bypass slow Windows OpenCV VP8 encoding ($\approx 3.6\text{ fps}$ at 1080p), frames are written via fast \texttt{mp4v} ($\approx 86\text{ fps}$) during inference followed by one bundled \texttt{ffmpeg} (\texttt{libx264}, \texttt{veryfast}, CRF 23, \texttt{+faststart}) pass, accelerating end-to-end 1080p video throughput $10\times$ from $2.5\text{ fps}$ to $25.1\text{ fps}$ (matching raw \texttt{YOLO26m + ByteTrack} at $\approx 27\text{ fps}$) and producing downloadable H.264 MP4s and per-frame CSV logs.
+    \item \textbf{Causal Risk Playback Viewer (\path{tools/play_risk.py}):} Plays any riding video synchronized with its precomputed risk timeline (\path{outputs/<id>_risk.json} produced by \path{inference.py}) or exports an annotated presentation MP4 (\texttt{--save}). At video timestamp $t$, the viewer performs a binary-search causal lookup (\texttt{bisect\_right}) for the latest prediction with $\text{time\_s} \le t$ (updated every $0.2\text{ s}$ after a 2.4 s warm-up window) and maintains wall-clock synchronization via $f_{\text{target}} = \bigl(t_{\text{video},0} + (t_{\text{wall}} - t_{\text{wall},0})\cdot s\bigr)\cdot \text{fps}$ across playback speeds from $0.125\times$ to $8\times$. The overlay renders color-coded risk badges (\textit{Safe} green, \textit{Caution} orange, \textit{Danger} red), per-class probability bars, continuous TTC estimates on risky frames, a video-time flashing \texttt{ALARM} border ($\lfloor 4t \rfloor \bmod 2$ when $\text{alarm\_score} \ge 0.5$, the default \texttt{evaluation.alarm\_threshold} used by \path{inference.py}), optional ground-truth event countdowns (\texttt{--events}), and a clickable whole-video timeline strip. Because each window ends at $t$, playback reflects exact causal predictions aside from one minor offline tracking step: filtering tracks shorter than 3 dense frames ($0.2\text{ s}$) uses look-ahead over those three frames during cache building.
+\end{itemize}
+
+\section{Summary}
+This chapter detailed the complete data pipeline, architectural design, and engineering implementation of our helmet-POV accident risk anticipation framework \cite{arnob2026thesisrepo}. Combining a 17-class Bangladeshi YOLO26m detector (\texttt{ODS\_New}, test mAP@50 $= 0.83$), 172 usable helmet-POV riding videos (6.8 hours, 751 marked events, 6,784 windows), causal 3-class motorcycle-profile TTE windowing under 5-fold video-level cross-validation, geometric ego-bike filtering, whole-video 15 FPS ByteTrack tracking, rider-centric GATv2 graphs with head-motion compensation and monocular looming ($\tau$), cached frozen ViT-B/16 tokens, optical-flow ego-motion vectors, per-frame cross-attention fusion (0.39 M trainable parameters), and validation-only threshold tuning addresses the core domain and evaluation gaps identified in Chapter~\ref{chap:bgs_lr}. Chapter~\ref{chap:exp_results} presents the full quantitative benchmark, baseline comparisons, ablations, statistical tests, and sustainability analysis.

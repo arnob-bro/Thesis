@@ -1,0 +1,84 @@
+\chapter{Conclusion and Future Work}
+\label{chap:conclusion}
+\raggedbottom
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\section{Conclusion}
+Motorcycles have become one of the fastest-growing modes of daily transport and commercial delivery in Bangladesh, with nearly 290,000 new registrations recorded in 2025 alone \cite{brta2026ceic}. Yet this growth has come with a severe human cost: motorcyclists accounted for roughly 38\% to 40\% of all road fatalities in 2025, and more than 15,700 lives have been lost in motorcycle crashes since 2020 \cite{rsf2026tbs, rsf2026data, tahmid2025survey}. While global motorcycle manufacturers such as BMW Motorrad, Honda, and Bosch have begun deploying radar-based rider-assistance systems on flagship touring bikes \cite{fbi2026moto_adas, bmw2026riding_assistant, honda2026sensing_ride, bosch2026eicma}, those platforms are built for lane-disciplined Western highways and are far too expensive for the 100cc--165cc commuter motorcycles that dominate Bangladeshi roads.
+
+This thesis addressed that gap by designing, implementing, and evaluating a camera-only, multimodal spatiotemporal accident risk anticipation framework built specifically for helmet-POV riding in Bangladesh \cite{arnob2026thesisrepo}. Rather than treating risk prediction as a single-frame image classification problem, the system models traffic hazards as evolving interactions between the rider and surrounding road users across space and time. Video frames are processed through a fine-tuned local object detector (\texttt{YOLO26m}) and whole-video multi-object tracker (\texttt{ByteTrack} \cite{zhang2022bytetrack}), then represented as rider-centric per-frame graphs encoded with a Graph Attention Network (\texttt{GATv2} \cite{brody2022gatv2}) alongside cached Vision Transformer (\texttt{ViT} \cite{dosovitskiy2021vit}) scene context, camera-motion cues, and a Temporal Transformer \cite{vaswani2017attention} unified via cross-attention fusion.
+
+Across the experimental evaluation in Chapter~\ref{chap:exp_results}, four main conclusions emerged:
+\begin{enumerate}
+    \item \textbf{Local Perception Training Is Essential:} Off-the-shelf detectors trained on standard international benchmarks fail badly on Bangladeshi streets. A COCO-pretrained \texttt{YOLO26x} baseline detected only 19.8\% of rickshaws, 31.6\% of easy-bikes, and 5.1\% of wheelbarrows. Fine-tuning \texttt{YOLO26m} on local road imagery (\texttt{ODS\_New}) raised detection accuracy to $0.83\text{ mAP@50}$ across 17 local traffic classes mapped into 10 operational risk groups, closing a major perception blind spot highlighted in prior Bangladeshi vehicle dataset studies \cite{tabassum2020poribohon, baig2024badodd}.
+    \item \textbf{Interaction-Graph Reasoning Provides Meaningful Early Warning:} Evaluated strictly under leak-free, video-level splits, the full multimodal framework detected 81.2\% of safety-critical events across whole-video streams with a mean Time-to-Accident (TTA) of $3.45\text{ s}$ prior to onset. Because typical human perception-brake reaction times lie between $1.0\text{ s}$ and $1.5\text{ s}$ \cite{green2000reaction}, a lead time above three seconds offers a realistic margin for preventive braking or evasive steering. At the same time, the learned model reduced false alarms by two-thirds compared to physical optical-looming heuristics \cite{lee1976tau} ($5.48$ versus $16.84$ false alarms per minute).
+    \item \textbf{Compact Models Can Run Efficiently Without Expensive Sensors:} By combining frozen visual embeddings, rider-centric graph features, and regularized cross-attention fusion, the trainable risk model requires only $0.39\text{ M}$ parameters. Single-window inference completes in $4.6\text{ ms}$ ($0.18\text{ ms}$ when batched) on a mid-range GPU, while \texttt{YOLO26m + ByteTrack} runs at approximately $27\text{ fps}$ on 1080p video. This confirms that camera-only risk anticipation is computationally practical without radar or LiDAR hardware.
+    \item \textbf{Phased Commercialization Bridges Research to Real-World Impact:} As laid out in Chapter~\ref{chap:business_model}, the system's current performance is immediately useful for offline B2B post-ride fleet safety analytics and insurance telematics, where automated near-miss triage saves managers from manually reviewing hours of riding footage. Revenue and real-world riding data from these fleet pilots then provide a practical path toward real-time consumer edge pods and regional two-wheeler SDK licensing across South Asia.
+\end{enumerate}
+
+\section{Summary of Key Contributions}
+In summary, this work delivers five primary contributions to motorcycle road safety research in developing-world traffic:
+\begin{itemize}
+    \item \textbf{Bangladesh-Native Two-Wheeler Perception:} Adapted and benchmarked a 17-class local road-user detector (\texttt{YOLO26m}) capable of recognizing rickshaws, CNG auto-rickshaws, easy-bikes, legunas, vans, and pedestrians from challenging helmet-POV angles.
+    \item \textbf{Rider-Centric Multimodal Anticipation Architecture:} Built a modular, $0.39\text{ M}$-parameter spatiotemporal framework combining \texttt{GATv2} relational graphs, optical looming and angular bearing cues, cached \texttt{ViT} scene representations, camera-motion compensation, and cross-attention fusion \cite{arnob2026thesisrepo}.
+    \item \textbf{Rigorous Evaluation Protocol:} Enforced strict video-level grouping, best-checkpoint testing, sliding-window whole-video evaluation, and ablation switches to prevent sequence leakage and ensure transparent reporting of event recall, TTA, and false-alarm rate.
+    \item \textbf{Offline Inspection and Visualization Tooling:} Delivered a reproducible pipeline and local Streamlit interface that generates causal risk timelines synchronized with video playback, bounding boxes, and interaction graphs without uploading private rider footage to external servers.
+    \item \textbf{Local Market Commercialization Framework:} Formulated a grounded, three-phase business model tailored to Bangladeshi commuter economics, gig-economy delivery fleets, motor insurers, and regional two-wheeler assemblers (Chapter~\ref{chap:business_model}).
+\end{itemize}
+
+\section{Current Limitations}
+An honest assessment of the system's boundaries is essential before field deployment. Four practical limitations remain at the conclusion of this study:
+\begin{itemize}
+    \item \textbf{False-Alarm Frequency for Real-Time Consumer Alerts:} Although cutting false alarms to $5.48\text{ /min}$ is a substantial improvement over rule-based looming, triggering five alerts every minute inside a commuter's helmet would quickly cause rider frustration and alert fatigue. For this reason, live in-helmet warning is intentionally deferred until Phase 2 of our deployment plan.
+    \item \textbf{Dataset Scale, Environmental Coverage, and Single-Source Labeling:} Our current corpus of 172+ Bangladeshi rides captures dense urban riding well, but remains small relative to large four-wheel dashcam benchmarks \cite{fang2024vision, nexar2025dataset}. Challenging weather and lighting conditions—especially heavy monsoon rain, night-time headlight glare, dust, and poorly lit inter-city highways—are underrepresented, and formal multi-annotator agreement auditing (such as Cohen's $\kappa$) is still needed as the dataset grows.
+    \item \textbf{Helmet-POV Ego Artifacts and Camera Motion:} Helmet-mounted cameras move constantly as riders check mirrors, turn at intersections, lean into corners, or hit road bumps. Geometric bottom-edge filtering suppresses most false detections of the rider's own handlebars, mirrors, and arms, while optical-flow cues approximate ego motion; however, an explicit learned \texttt{ego\_vehicle} class and physical motion sensors would handle these dynamics far more reliably.
+    \item \textbf{Monocular Depth Uncertainty:} Relying on a single monocular camera keeps hardware costs low, but visual scale-change estimates ($\tau$) provide only approximate relative time-to-collision rather than exact metric distances, especially when small vehicles enter abruptly from the periphery.
+\end{itemize}
+
+\section{Future Work}
+Building directly on the gaps identified in the literature review \cite{fang2024vision, paturkar2026motor, paturkar2026motoverse, ghorbani2026motorcycle, liao2024www}, the technical limitations above, and the commercialization roadmap in Chapter~\ref{chap:business_model}, five concrete directions are recommended for future research and engineering.
+
+\subsection{Dataset Scaling, Adverse Conditions, and Multi-Annotator QA}
+The single highest-impact improvement is expanding the annotated Bangladeshi motorcycle corpus from 172+ rides to over 1,000 rides spanning Dhaka, Chattogram, Rajshahi, Sylhet, rural feeder roads, and national highways. Future data collection should deliberately target monsoon rain, dusk, night glare, and high-speed overtaking. On the perception side, adding an explicit \texttt{ego\_vehicle} label during detector fine-tuning will remove rider arms and handlebars cleanly without relying on fixed geometric masks. Finally, establishing a double-labeled validation subset to report inter-annotator agreement (Cohen's $\kappa$) will strengthen label consistency around ambiguous near-miss events.
+
+\subsection{False-Alarm Suppression, Uncertainty Calibration, and Explainability}
+Transitioning from post-ride fleet review to live rider assistance requires pushing false alarms below $0.5\text{ /min}$ without sacrificing early recall. Future work should investigate hard-negative mining from routine close-proximity Dhaka traffic, temporal alert smoothing and hysteresis, and uncertainty-aware risk modeling \cite{bao2020uncertainty} so alerts fire only when prediction confidence is well calibrated. In addition, pairing our graph attention weights with lightweight Vision-Language Models (VLMs) \cite{liao2024www} could automatically generate short natural-language explanations of flagged clips (for example, identifying a sudden rickshaw U-turn or unsafe bus merge), making post-ride fleet coaching far easier for non-technical managers.
+
+\subsection{Inertial and Vehicle Telemetry Fusion}
+While our pipeline estimates camera motion directly from video, helmet head-turns and motorcycle lean angles remain hard to separate visually from external traffic movement. Integrating an inexpensive 6-axis Inertial Measurement Unit (IMU: accelerometer and gyroscope) alongside GPS speed—and, where available, brake-switch or OBD-II signals—would supply clean physical ego-state telemetry to the existing ego-encoder branch. Combining visual tracking with inertial motion cues will also improve prediction stability on uneven road surfaces and during sharp lane filtering.
+
+\subsection{Edge Quantization, Rugged Hardware, and Rider-Safe HMI}
+Deploying the pipeline in Phase 2 requires moving inference off a desktop GPU onto a compact, low-power embedded module powered by the motorcycle battery. Future engineering work should export both \texttt{YOLO26m} and the $0.39\text{ M}$-parameter fusion model to ONNX Runtime and TensorRT, applying Post-Training Quantization (PTQ) or Quantization-Aware Training (QAT) to INT8 precision for compact ARM/NPU accelerators. Equally important is real-world hardware validation: testing passive cooling under high Bangladeshi summer temperatures, housing the camera in IP67 dust- and waterproof enclosures, and evaluating non-intrusive warning interfaces—such as mirror-mounted LED strips or subtle handlebar haptic pulses—rather than distracting audio buzzers.
+
+\subsection{Privacy-Preserving Deployment and Regional South Asian Scaling}
+Because public street footage involves pedestrians and license plates, production deployments should enforce privacy by design: disabling audio capture at the sensor level, running inference locally on-device or at fleet depots, and automatically blurring faces and number plates before storing incident clips in cloud dashboards. Beyond Bangladesh, the traffic patterns modeled in this thesis closely mirror dense mixed-traffic streets across India, Nepal, Pakistan, Sri Lanka, Indonesia, and Vietnam \cite{paturkar2026motoverse}. Domain-adaptation experiments across neighboring South and Southeast Asian cities—paired with structured field pilots alongside delivery fleets, insurers, and BRTA safety initiatives—represent a natural next step toward regional impact.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of Current Limitations and Structured Future Work Roadmap}
+\label{tab:future_work_roadmap}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Current Limitation} & \textbf{Proposed Future Direction} & \textbf{Alignment} & \textbf{Target Outcome} \\ \hline
+Limited rides (172+) \& daylight bias & Expand to 1,000+ multi-city, night, and monsoon rides; add \texttt{ego\_vehicle} class and Cohen's $\kappa$ QA & Phase 1 (Months 1--12) & Stronger generalization across weather, lighting, and highway conditions. \\ \hline
+False alarms too high for live audio ($5.48\text{ /min}$) & Hard-negative mining, temporal hysteresis, calibrated uncertainty \cite{bao2020uncertainty}, and VLM clip explanations \cite{liao2024www} & Phase 1--2 (Months 6--18) & Reduce false alarms below $0.5\text{ /min}$ while keeping $>80\%$ recall and $>3\text{ s}$ TTA. \\ \hline
+Head-motion noise in helmet POV & Fuse low-cost 6-axis IMU (gyro/accel), GPS speed, and brake signals into the ego-state encoder & Phase 2 (Months 12--24) & Clean separation of rider head turns and lean angles from road-user velocity. \\ \hline
+Desktop GPU dependency & INT8 quantization (ONNX / TensorRT) on compact NPU hardware; IP67 enclosure; LED/haptic alerts & Phase 2 (Months 12--24) & Affordable real-time aftermarket pod (BDT 6.5k--9.5k target) with thermal stability. \\ \hline
+Single-country scope \& privacy risks & On-device face/plate blurring, audio stripping, and cross-country transfer across South/SE Asia \cite{paturkar2026motoverse} & Phase 3 (Months 24--48) & Privacy-compliant fleet platform and regional two-wheeler OEM perception SDK. \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Closing Remarks}
+Road safety technology does not have to wait for fully autonomous vehicles or luxury imported motorcycles to save lives in Bangladesh. By focusing on the specific vehicles, riding habits, and economic realities of local streets, this thesis shows that a lightweight, camera-only multimodal model can already anticipate dangerous interactions several seconds before impact. With broader data collection, tighter false-alarm control, and disciplined phased deployment, locally engineered artificial intelligence can grow from an academic prototype into a practical safety companion for millions of everyday two-wheeler riders across Bangladesh and the wider South Asian region.

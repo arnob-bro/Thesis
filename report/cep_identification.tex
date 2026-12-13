@@ -1,0 +1,162 @@
+\chapter{Identification and Justification of Complex Engineering Problems and Engineering Activities}
+\label{chap:cep_cea}
+\raggedbottom
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\section{Complex Engineering Problem}
+Anticipating motorcycle accident risk from unstabilized helmet-mounted camera footage in dense Bangladeshi traffic is not a routine software task that can be solved by applying an off-the-shelf model. It combines local perception gaps, noisy camera motion, temporal uncertainty, strict leakage-free validation, and tight compute constraints. This chapter maps the engineering challenges encountered in this thesis to the standard Complex Engineering Problem (P1--P7), Knowledge Profile (K1--K8), and Complex Engineering Activity (A1--A5) criteria, providing concrete justification strictly from the methods, experiments, and tools built in this work.
+
+\subsection{Complex Problem Solving}
+Table~\ref{tab:problem_solving} summarizes how this thesis maps to the seven Complex Problem Solving attributes. The project directly satisfies the core requirement \textbf{P1} alongside five additional attributes (\textbf{P2, P3, P4, P5, and P7}). Attribute \textbf{P6} (Extent of Stakeholder Involvement) is intentionally left unmapped because, although Chapter~\ref{chap:business_model} analyzes future commercial stakeholders such as delivery fleets, insurers, and regulators, direct multi-stakeholder field trials were outside the scope of this research phase and are planned for Phase 1 deployment.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\captionof{table}{Mapping with complex problem solving.}
+\label{tab:problem_solving}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{|*{7}{>{\centering\arraybackslash}X|}}
+\hline
+\textbf{P1} & \textbf{P2} & \textbf{P3} & \textbf{P4} & \textbf{P5} & \textbf{P6} & \textbf{P7} \\
+\hline
+Depth of Knowledge & Range of Conflicting Requirements & Depth of Analysis & Familiarity of Issues & Extent of Applicable Codes & Extent of Stakeholder Involvement & Inter-dependence \\
+\hline
+\checkmark & \checkmark & \checkmark & \checkmark & \checkmark & & \checkmark \\
+\hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\subsubsection{P1: Depth of Knowledge}
+Solving accident anticipation for helmet-POV riding in Bangladesh required in-depth engineering knowledge spanning specialist deep learning models, modular software design, statistical validation, and domain literature. In accordance with Complex Engineering Problem requirements, this thesis draws directly on the five core engineering knowledge areas \textbf{K3, K4, K5, K6, and K8}, supported by mathematical modeling (\textbf{K2}) and societal/ethical awareness (\textbf{K7}). Attribute \textbf{K1} (Natural Sciences) is left unmapped because the work is computational and visual rather than an experimental natural-science study. Table~\ref{tab:knowledge_profile} presents the complete Knowledge Profile mapping.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\captionof{table}{Mapping of P1 with Knowledge Profile (K1--K8).}
+\label{tab:knowledge_profile}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{|*{8}{>{\centering\arraybackslash}X|}}
+\hline
+\textbf{K1} & \textbf{K2} & \textbf{K3} & \textbf{K4} & \textbf{K5} & \textbf{K6} & \textbf{K7} & \textbf{K8} \\
+\hline
+Natural Sciences & Mathematics \& Statistics & Engineering Fundamentals & Specialist Knowledge & Engineering Design & Engineering Practice & Society \& Ethics & Research Literature \\
+\hline
+ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\begin{itemize}
+    \item \textbf{K2 (Mathematics, Numerical Analysis, and Statistics):} Used to formulate monocular optical looming ($\tau = h / \dot{h}$) \cite{lee1976tau}, log-scaled object velocities that avoid feature saturation, ordinal cumulative risk probabilities ($P(\text{risk} \ge 1)$ and $P(\text{risk} \ge 2)$), and paired statistical significance testing across 15 experimental runs using 10,000-resample bootstrap 95\% confidence intervals and Holm-corrected two-sided Wilcoxon signed-rank tests.
+    \item \textbf{K3 (Engineering Fundamentals):} Applied core computer science and software engineering principles, including sparse $k$-nearest-neighbor graph construction, chronological sliding-window framing, deterministic feature caching, leak-free video-level cross-validation splits, binary-search causal timeline lookup (\texttt{bisect\_right}), and video transcoding pipeline optimization.
+    \item \textbf{K4 (Engineering Specialist Knowledge):} Required advanced computer vision and graph deep learning techniques, specifically fine-tuning \texttt{YOLO26m} on 17 Bangladeshi road-user classes, whole-video multi-object tracking with \texttt{ByteTrack} \cite{zhang2022bytetrack}, relational message passing via \texttt{GATv2} \cite{brody2022gatv2}, frozen \texttt{ViT-B/16} scene embeddings \cite{dosovitskiy2021vit}, Temporal Transformers \cite{vaswani2017attention}, and per-frame cross-attention fusion.
+    \item \textbf{K5 (Engineering Design):} Demonstrated through end-to-end architectural and experimental design: building a rider-centric interaction graph with optical-flow head-motion compensation, filtering ego-motorcycle self-detections, regularizing the fusion model down to $0.39\text{ M}$ trainable parameters ($d_{\text{model}} = 64$, dropout $0.4$) to prevent overfitting, consolidating four noisy risk classes into three actionable levels (\textit{Safe}, \textit{Caution}, \textit{Danger}), and designing validation-only threshold calibration alongside local inspection apps \cite{arnob2026thesisrepo}.
+    \item \textbf{K6 (Engineering Practice and Technology):} Applied modern engineering tools and practices using PyTorch, PyTorch Geometric, Ultralytics YOLO, OpenCV, FFmpeg, and Streamlit. This included GPU latency profiling ($4.6\text{ ms}$ single-window and $0.18\text{ ms}$ batched forward pass on an NVIDIA RTX 3060) and resolving a Windows OpenCV VP8 encoding bottleneck by combining fast \texttt{mp4v} writing with bundled \texttt{ffmpeg} H.264 conversion, raising 1080p app throughput $10\times$ from $2.5\text{ fps}$ to $25.1\text{ fps}$.
+    \item \textbf{K7 (Comprehension of Engineering in Society and Ethics):} Grounded the technical work in Bangladesh's motorcycle fatality burden (UN SDG 3.6 and SDG 11.2) \cite{brta2026ceic, rsf2026tbs}, enforced privacy-preserving practices (audio-free capture, abstract feature caching, and strictly offline local processing), candidly reported false-alarm limitations before live rider deployment, and structured a phased commercialization plan suited to local commuter affordability (Chapter~\ref{chap:business_model}).
+    \item \textbf{K8 (Engagement with Research Literature):} Critically reviewed traffic accident anticipation benchmarks, graph-based spatio-temporal networks, South Asian two-wheeler datasets, and Bangladeshi vehicle perception studies \cite{fang2024vision, tabassum2020poribohon, baig2024badodd, paturkar2026motoverse, green2000reaction} to identify the helmet-POV mixed-traffic gap, select fair baselines, and structure modality ablations.
+\end{itemize}
+
+\subsubsection{P2: Range of Conflicting Requirements}
+Multiple technical, usability, and cost requirements directly conflicted during development and had to be balanced quantitatively:
+\begin{itemize}
+    \item \textbf{Early Warning Recall vs. False-Alarm Rate:} Lowering the alarm threshold detects more upcoming incidents (up to 95\% event recall at $t = 0.10$), but increases false alarms during safe riding. Validation-only threshold selection balanced $81.2\%$ event recall ($3.45\text{ s}$ mean TTA) with $5.48$ false alarms per minute—cutting false alarms by two-thirds compared to physical looming rules ($16.84\text{--}17.01\text{ /min}$).
+    \item \textbf{Model Expressiveness vs. Generalization on Limited Data:} An initial higher-capacity configuration ($d_{\text{model}} = 128$, dropout $0.2$, $\text{lr} = 3\times 10^{-4}$) overfitted by epoch 1 on 172 rides. Shrinking the network to $0.39\text{ M}$ parameters ($d_{\text{model}} = 64$, dropout $0.4$) reduced training capacity but stabilized validation ROC-AUC across unseen videos.
+    \item \textbf{Label Granularity vs. Annotation Precision:} Splitting the $1.5\text{--}4.5\text{ s}$ pre-event window into two fine-grained classes (\textit{Slight} and \textit{Moderate}) fell within human marking noise and collapsed their per-class F1 scores to $0.09\text{--}0.10$. Consolidating them into \textit{Caution} improved class separability and lifted Macro-F1 to $0.453$.
+    \item \textbf{Camera-Only Affordability vs. Sensing Precision:} Relying on a single monocular helmet camera avoids expensive radar/LiDAR suites so the system remains viable for Bangladeshi 100cc--165cc commuters, but sacrifices exact metric depth and exposes tracking to rider head motion.
+    \item \textbf{Rendering Compatibility vs. Processing Throughput:} Browser-ready VP8 encoding inside OpenCV throttled the 1080p Streamlit demo app to $2.5\text{ fps}$. Separating fast \texttt{mp4v} frame writing from a single final \texttt{ffmpeg} \texttt{libx264} pass preserved browser playback while restoring $25.1\text{ fps}$ throughput.
+\end{itemize}
+
+\subsubsection{P3: Depth of Analysis}
+The problem had no obvious formula or standard solution and required deep diagnostic and experimental analysis at every stage. An early audit of the prototype uncovered subtle engineering flaws that would have invalidated results: sequence-level splitting leaked identical rides across train and test; 72\% of initial motorcycle tracks belonged to the rider's own handlebars and tank; per-sequence tracking discarded 75\% of detections and left 40\% of frames empty; hard velocity clamps saturated 70\% of acceleration values; and single-key cross-attention collapsed into a linear projection.
+
+Resolving these issues required redesigning the pipeline from first principles, then testing every design claim rigorously across 5 stratified video-level folds $\times$ 3 random seeds (15 paired runs). We compared the full model against six baselines (fixed/tuned looming, handcrafted GBM, ViT + GRU, ViT + logistic regression, and majority class), ran an 8-variant ablation confirming that removing the interaction graph causes the only statistically significant performance drop ($p = 0.002^*$), and showed through confusion-matrix analysis how validation threshold tuning rescued \textit{Caution} F1 from $0.166$ to $0.393$.
+
+\subsubsection{P4: Familiarity of Issues}
+Unlike conventional four-wheel car dashcam datasets recorded on lane-marked highways in North America, Europe, or East Asia, this thesis confronted domain-specific challenges rarely addressed in standard literature:
+\begin{itemize}
+    \item \textbf{Unfamiliar Local Road Users:} Standard COCO detectors fail on Bangladeshi street composition; in our benchmark, COCO-pretrained \texttt{YOLO26x} localized only 19.8\% of rickshaws, 31.6\% of easy-bikes, and 5.1\% of wheelbarrows.
+    \item \textbf{Helmet-POV Dynamics:} Because the camera sits on the rider's head rather than a rigid car windshield, looking at mirrors, leaning into turns, and riding over bumps introduce abrupt camera rotations mixed with ego-bike self-detections.
+    \item \textbf{Non-Lane Mixed Traffic:} In Dhaka and regional Bangladeshi streets, vehicles overtake from both sides without fixed lanes, making lane-departure cues unusable and requiring direct rider-to-object relational graphs.
+    \item \textbf{Causal Whole-Video Scoring:} Evaluating continuous alarm streams across 205 minutes of safe riding and 421 scoreable events highlighted edge effects (such as onset-based false-alarm curves bending back at ultra-low thresholds) not seen in standard balanced clip classification.
+\end{itemize}
+
+\subsubsection{P5: Extent of Applicable Codes}
+Existing international automotive safety standards and dashcam anticipation protocols do not cover unstabilized helmet-POV motorcycle risk prediction in unstructured South Asian traffic. There are currently no standardized Bangladeshi codes or benchmark conventions defining how to timestamp near-miss onsets in mixed rickshaw/bus traffic, how to group non-standard local vehicles for collision modeling, or how to calibrate causal pre-collision alarms on continuous unedited rides. Consequently, we had to formulate our own reproducible engineering protocols: a six-rule frame-accurate collision-marking guide with MD5 duplicate checks, a 17-class to 10-group Bangladeshi vehicle taxonomy, and a strict validation-only ordinal and whole-video alarm calibration procedure \cite{arnob2026thesisrepo}.
+
+\subsubsection{P7: Inter-dependence}
+This project is a high-level engineering system composed of tightly interdependent sub-problems where upstream errors propagate directly into final risk predictions:
+\begin{enumerate}
+    \item \textbf{Data Curation and Event Annotation:} Deduplicating raw videos (removing 19 identical clips) and marking 751 frame-accurate event onsets determine every causal training label and whole-video evaluation window.
+    \item \textbf{Local Object Detection (\texttt{YOLO26m}):} Missed rickshaws, CNGs, or pedestrians cannot enter the downstream tracker or graph.
+    \item \textbf{Whole-Video Tracking and Ego Filtering:} \texttt{ByteTrack} ID continuity and bottom-edge ego-bike suppression directly control whether object velocities, optical looming, and graph edges reflect real hazards or tracking noise.
+    \item \textbf{Multimodal Feature Caching and Graph Encoding:} Synchronizing 5 FPS frames, optical-flow ego-motion, frozen \texttt{ViT-B/16} embeddings, and \texttt{GATv2} per-frame graphs feeds the Temporal Transformer and cross-attention fusion module.
+    \item \textbf{Calibration and Visualization:} Validation-only threshold tuning converts raw ordinal logits into balanced class predictions and whole-video alarms, which then drive the causal playback viewer (\path{tools/play_risk.py}) and final statistical reporting.
+\end{enumerate}
+
+\subsection{Engineering Activities}
+Table~\ref{tab:engineering_activities} maps the thesis work to the five Complex Engineering Activity criteria (\textbf{A1--A5}). Each mapped activity is justified in the subsections below based on the actual tasks executed during development and evaluation.
+
+\nopagebreak[4]
+\noindent\begin{minipage}{\textwidth}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{Mapping with complex engineering activities.}
+\label{tab:engineering_activities}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{|*{5}{>{\centering\arraybackslash}X|}}
+\hline
+\textbf{A1} & \textbf{A2} & \textbf{A3} & \textbf{A4} & \textbf{A5} \\
+\hline
+Range of Sources & Level of Interaction & Innovation & Consequences for Society and Environment & Familiarity \\
+\hline
+\checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\hline
+\end{tabularx}
+\end{minipage}
+\medskip
+
+\subsubsection{A1: Range of Sources}
+Executing this thesis required integrating diverse data, hardware, software, and research resources:
+\begin{itemize}
+    \item \textbf{Datasets and Media Sources:} Curated 172 usable Bangladeshi helmet-POV riding videos (6.8 hours from public riding channels and peer-contributed rides), 751 manually marked safety-critical events, and the 17-class \texttt{ODS\_New} Bangladeshi vehicle detection dataset with 50-frame block-level splits.
+    \item \textbf{Compute Equipment:} Used an NVIDIA CUDA GPU workstation (RTX 3060) for \texttt{YOLO26m} fine-tuning, feature caching, 15-run cross-validation experiments, baseline training, and single/batched latency profiling.
+    \item \textbf{Software and AI Stack:} Combined PyTorch, PyTorch Geometric, Ultralytics YOLO, ByteTrack, HuggingFace/timm \texttt{ViT-B/16}, scikit-learn/SciPy for statistical testing, OpenCV, FFmpeg, and Streamlit under version-controlled YAML configurations \cite{arnob2026thesisrepo}.
+    \item \textbf{Domain and Market Information:} Synthesized academic literature on accident anticipation and Bangladeshi vehicle perception alongside national road-safety and market statistics (BRTA registrations, RSF crash reports, and motorcycle ADAS industry benchmarks).
+\end{itemize}
+
+\subsubsection{A2: Level of Interaction}
+Completing the pipeline required resolving recurring technical interactions across conflicting sub-systems rather than tuning isolated scripts. For example, replacing COCO \texttt{YOLO26x} with fine-tuned \texttt{YOLO26m} improved local vehicle recall, which in turn increased graph node density and required whole-video \texttt{ByteTrack} association plus ego-bike filtering so that denser detections did not introduce phantom near-collisions. Similarly, adopting an ordinal cumulative loss improved class ordering (keeping severe \textit{Safe}$\leftrightarrow$\textit{Danger} errors low), but interacted poorly with a fixed $0.5$ decision cutoff—collapsing \textit{Caution} recall to $0.11$ until validation-only threshold tuning ($t_1, t_2$) was introduced. Resolving these cross-module interactions also drove practical trade-offs between model compactness, false-alarm frequency, and offline privacy.
+
+\subsubsection{A3: Innovation}
+This work applies computer vision, graph representation learning, and causal temporal modeling in a novel context: helmet-POV motorcycle risk anticipation tailored specifically to Bangladeshi mixed traffic. Key innovative elements include:
+\begin{itemize}
+    \item Bridging the South Asian detection blind spot by training a 17-class local detector (\texttt{YOLO26m}, $0.83\text{ mAP@50}$) and mapping its outputs into a rider-centric \texttt{GATv2} interaction graph designed for non-lane traffic.
+    \item Designing a compact, $0.39\text{ M}$-parameter multimodal fusion architecture with optical-flow head-motion cues and validation-only ordinal calibration that anticipates $81.2\%$ of incidents $3.45\text{ s}$ ahead while cutting false alarms by two-thirds relative to physical looming heuristics.
+    \item Building two practical local inspection tools—a $25.1\text{ fps}$ offline Streamlit Bangladesh detector app and a wall-clock synchronized causal risk playback viewer—to make black-box temporal predictions visually auditable without cloud uploads.
+\end{itemize}
+
+\subsubsection{A4: Consequences for Society and Environment}
+Motorcycle safety is a pressing public-health concern in Bangladesh, where motorcyclists represent roughly 38\% to 40\% of annual road deaths \cite{rsf2026tbs}. Developing an affordable, camera-only hazard anticipation system directly supports UN SDG 3 (Target 3.6: reducing road traffic fatalities) and UN SDG 11 (Target 11.2: safe, accessible transport) without relying on costly radar or LiDAR hardware. At the same time, deploying safety AI carries real risks that are difficult to mitigate carelessly:
+\begin{itemize}
+    \item \textbf{Safety Risk of Alert Fatigue:} Releasing live audio warnings at $5.48\text{ false alarms/min}$ could distract riders or cause them to disable the system. We mitigated this risk honestly by scoping immediate deployment to Phase 1 post-ride fleet safety analytics and setting a strict target ($< 0.5\text{ false alarms/min}$) before live rider alerts (Chapter~\ref{chap:business_model}).
+    \item \textbf{Public Privacy:} Recording public streets captures bystanders and license plates. To minimize privacy harm, audio was stripped during collection, cached tensors store abstract coordinates and embeddings rather than facial profiles, and all visualization tools run locally offline.
+\end{itemize}
+
+\subsubsection{A5: Familiarity}
+None of the team's prior coursework or standard public tutorials provided a ready-made blueprint for end-to-end motorcycle risk anticipation on unedited Bangladeshi helmet rides. Moving beyond familiar single-image classification tasks required adopting principles-based engineering workflows: writing audit scripts to catch subtle data leakage and ego-vehicle artifacts, shifting from clip-level accuracy to causal whole-video anticipation metrics (Event Recall, Mean TTA, and False Alarms/min), enforcing strict separation between validation tuning and held-out test folds across 15 paired runs, and validating claims through non-parametric hypothesis testing and systematic ablations.

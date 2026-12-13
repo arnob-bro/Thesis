@@ -1,0 +1,2 @@
+% if your work is a thesis, write "thesis" in next line. If your work is a project, write "project" in next line 
+thesis

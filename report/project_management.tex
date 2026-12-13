@@ -1,0 +1,127 @@
+\chapter{Project Management and Cost Analysis}
+\label{chap:project_management}
+\raggedbottom
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+\section{Project Management}
+Building an end-to-end motorcycle risk anticipation system—from raw helmet-POV video collection and local vehicle detector fine-tuning to multimodal graph modeling, statistical evaluation, and interactive visualization—required structured coordination across the three-member research team \cite{arnob2026thesisrepo}. Rather than treating the thesis as a loose collection of scripts, we managed the work through four practical phases: planning, execution, monitoring, and control.
+
+\subsection{Project Planning}
+During the initial planning stage, the team defined clear scope boundaries so the work would stay realistic within an undergraduate thesis timeline and student budget:
+\begin{itemize}
+    \item \textbf{Scope Definition:} We scoped the system strictly to a monocular, camera-only pipeline tailored to Bangladeshi mixed traffic, deliberately excluding expensive radar or LiDAR hardware and deferring embedded hardware miniaturization to post-thesis commercialization (Chapter~\ref{chap:business_model}).
+    \item \textbf{Work Breakdown and Role Allocation:} Tasks were divided into four parallel workstreams across the three team members: (1) video curation, deduplication, and frame-accurate hazard annotation; (2) Bangladeshi 17-class object detector fine-tuning (\texttt{YOLO26m}) and whole-video \texttt{ByteTrack} integration; (3) multimodal graph and temporal risk modeling (\texttt{GATv2}, \texttt{ViT-B/16}, Temporal Transformer, and ablations); and (4) inspection tooling, statistical testing, and thesis documentation.
+    \item \textbf{Resource and Reproducibility Planning:} To avoid recurring cloud GPU fees, we planned around an existing personal NVIDIA RTX 3060 GPU workstation combined with deterministic feature caching, open-source Python frameworks, and a centralized GitHub repository driven by YAML configuration files \cite{arnob2026thesisrepo}.
+\end{itemize}
+
+\subsection{Project Execution}
+Execution followed an iterative, milestone-driven workflow so each pipeline stage could be verified before feeding downstream modules:
+\begin{enumerate}
+    \item \textbf{Data Curation and Protocol Enforcement:} We combined public Bangladeshi riding footage \cite{msivlogs2024dhaka, akash2024bd}, peer-contributed clips, and newly recorded local helmet-POV footage captured using our purchased Ausek action camera. Every video passed automated MD5 duplicate checks (removing 19 identical files) and a six-rule onset marking protocol to produce 172 usable rides (6.8 hours) containing 751 labeled safety-critical events.
+    \item \textbf{Modular Model Engineering:} Instead of training a single monolithic network end to end, we decoupled visual feature extraction, local object detection (\texttt{YOLO26m}, $0.83\text{ mAP@50}$), whole-video tracking, and risk classification. Pre-caching frozen \texttt{ViT-B/16} embeddings and per-frame graphs allowed rapid iteration across 15 paired experimental runs (5 video-level folds $\times$ 3 seeds), six baselines, and eight ablation variants on a single workstation GPU.
+    \item \textbf{AI-Assisted Engineering Workflow:} During heavy implementation, refactoring, and debugging sprints, the team used Anthropic's Claude Code CLI agent \cite{anthropic2026claude_pricing} to speed up boilerplate scripting, audit code paths, automate ablation runners, and troubleshoot OpenCV/FFmpeg video encoding bottlenecks. All architectural choices, data splits, and statistical results were independently reviewed and verified by the team.
+    \item \textbf{Local Inspection Tooling:} To make model outputs inspectable without cloud uploads, we built two local applications: a Streamlit Bangladeshi vehicle detector (optimized from $2.5\text{ fps}$ to $25.1\text{ fps}$ on 1080p video via \texttt{mp4v} writing plus bundled \texttt{ffmpeg} H.264 transcoding) and a wall-clock synchronized causal risk playback viewer (\path{tools/play_risk.py}).
+\end{enumerate}
+
+\subsection{Monitoring and Control}
+Regular weekly progress reviews, version-controlled commits on GitHub, and diagnostic audit scripts kept technical quality and scope under tight control throughout the project:
+\begin{itemize}
+    \item \textbf{Technical Quality Audits:} Mid-project audits caught several critical flaws before final evaluation, including sequence-level train/test leakage, ego-motorcycle self-detections making up 72\% of early tracks, per-sequence tracking drops, velocity clamp saturation, single-key cross-attention collapse, and early overfitting on 172 rides. Catching and fixing these issues systematically—such as shrinking the fusion network to $0.39\text{ M}$ trainable parameters and enforcing video-level stratified folds—ensured the final numbers reported in Chapter~\ref{chap:exp_results} are leak-free and reproducible.
+    \item \textbf{Statistical and Experimental Control:} Every modeling claim was gated behind paired 15-run validation, validation-only threshold calibration, 10,000-resample bootstrap 95\% confidence intervals, and Holm-corrected Wilcoxon signed-rank tests so no ad-hoc parameter tuning leaked into test scores.
+    \item \textbf{Scope, Privacy, and Risk Control:} When whole-video testing revealed $5.48$ false alarms per minute, we treated alert fatigue honestly as a safety risk rather than overstating real-time readiness—aligning our commercialization plan to Phase 1 post-ride fleet analytics first. Privacy risks were controlled throughout execution by stripping audio from raw recordings and keeping all feature caches and playback tools strictly offline.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of Project Management Practices Across Core Control Areas}
+\label{tab:pm_summary}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Management Area} & \textbf{Tools and Practices Applied} & \textbf{Concrete Outcome in This Thesis} \\ \hline
+\textbf{Version \& Config Control} & GitHub repository \cite{arnob2026thesisrepo}, modular Python packages, YAML experiment configs & Reproducible training, baseline comparison, and 8-variant ablation runs without hidden manual edits. \\ \hline
+\textbf{Data Quality Control} & MD5 duplicate filtering, 6-rule onset guide, 50-frame detector block splits & Clean corpus of 172 rides (751 events) and leak-free detector evaluation ($0.83\text{ mAP@50}$). \\ \hline
+\textbf{Compute \& Time Control} & Pre-cached \texttt{ViT}/\texttt{YOLO} features on local RTX 3060 GPU; Claude Code CLI assistance & Completed 15-run CV, 6 baselines, and ablations locally at zero cloud GPU rental cost. \\ \hline
+\textbf{Technical Risk Control} & Pipeline audit scripts, video-level splits, validation-only calibration, offline processing & Eliminated data leakage and ego-bike artifacts; kept raw footage private and local. \\ \hline
+\end{tabularx}
+\end{table}
+
+\section{Cost Analysis}
+A central theme of this thesis is showing that motorcycle safety AI for Bangladesh can be researched and prototyped affordably without relying on expensive automotive radar kits or large cloud server budgets. To present an accurate financial picture, we separate \textbf{direct out-of-pocket research expenses} incurred specifically for this project from \textbf{existing and open-source resources} leveraged at no additional cost.
+
+\subsection{Direct Research Expenditure}
+Total direct cash spending across the entire research lifecycle was \textbf{BDT 12,400} ($\approx$ USD 101--103), divided strictly between two essential items:
+\begin{enumerate}
+    \item \textbf{Action Camera Hardware (BDT 6,400):} To capture original first-person motorcycle footage on Bangladeshi roads and verify real-world helmet/handlebar camera mounting, we purchased an \textbf{Ausek AT-Q44C 4K 60fps Wi-Fi Waterproof Action Camera} (featuring a $170^{\circ}$ wide-angle lens, 4K/1080p recording modes, a 30 m waterproof housing, and a detachable 900 mAh battery) \cite{ausek2026q44c}. At BDT 6,400, this single camera represents 51.6\% of our total outlay and confirms that standard budget action cameras already available in Bangladesh are sufficient for monocular risk anticipation.
+    \item \textbf{AI Coding Agent Subscription (BDT 6,000):} To accelerate software development, multi-file refactoring, debugging of tracking and video-encoding pipelines, and automated experiment scripting, the team subscribed to \textbf{Anthropic's Claude Code} (included under the Claude Pro plan at USD 20/month) \cite{anthropic2026claude_pricing}. Total spending of BDT 6,000 (48.4\% of total outlay) covered approximately two to three months of active subscription access during peak coding and evaluation sprints, inclusive of local bank foreign-currency conversion fees.
+\end{enumerate}
+
+\subsection{Leveraged Existing and Zero-Cost Resources}
+Keeping direct spending to BDT 12,400 was possible because the team maximized existing personal hardware and open-source software:
+\begin{itemize}
+    \item \textbf{Local GPU Compute (BDT 0 Additional Outlay):} All model training (\texttt{YOLO26m} and the $0.39\text{ M}$-parameter fusion model), feature caching, and latency benchmarks were executed on an already-owned personal NVIDIA RTX 3060 workstation rather than renting paid cloud GPUs.
+    \item \textbf{Open-Source Software Stack (BDT 0):} Core development relied entirely on free, open-source libraries and platforms, including Python, PyTorch, PyTorch Geometric, Ultralytics YOLO, ByteTrack, OpenCV, FFmpeg, Streamlit, scikit-learn, SciPy, GitHub, and \LaTeX.
+    \item \textbf{Public and Peer Riding Data (BDT 0):} Alongside our Ausek recordings, the bulk of the 172-ride corpus was curated from publicly shared Bangladeshi moto-vlog channels \cite{msivlogs2024dhaka, akash2024bd} and peer-contributed rides.
+    \item \textbf{Routine Personal Overheads:} Everyday student expenses—such as home broadband internet, domestic workstation electricity, existing personal laptops, and routine motorcycle commuting fuel—were not purchased exclusively for the thesis and are therefore excluded from direct project cash costs.
+\end{itemize}
+
+Table~\ref{tab:cost_breakdown} summarizes the full cost breakdown for the thesis implementation.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Breakdown of Research Implementation Costs (Direct Expenditure and Leveraged Resources)}
+\label{tab:cost_breakdown}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{1.9cm}|>{\raggedright\arraybackslash}X|>{\raggedleft\arraybackslash}p{1.7cm}|>{\raggedleft\arraybackslash}p{1.3cm}|}
+\hline
+\textbf{Cost Item} & \textbf{Category} & \textbf{Specification and Research Role} & \textbf{Cost (BDT)} & \textbf{Share} \\ \hline
+Ausek AT-Q44C Action Camera \cite{ausek2026q44c} & Hardware (Direct) & 4K 60fps / 1080p, $170^{\circ}$ wide-angle, waterproof housing; local helmet-POV video capture and field validation & 6,400 & 51.6\% \\ \hline
+Claude Code (Claude Pro Plan) \cite{anthropic2026claude_pricing} & Software Tool (Direct) & AI terminal coding agent ($\approx$2--3 months at USD 20/mo incl. FX fees); debugging, refactoring, and experiment scripts & 6,000 & 48.4\% \\ \hline
+NVIDIA RTX 3060 Workstation & Compute (Owned) & Local GPU training, feature caching, 15-run CV, and latency profiling (existing personal hardware) & 0 & 0.0\% \\ \hline
+Open-Source ML \& Dev Stack & Software (Free) & PyTorch, PyG, Ultralytics YOLO, ByteTrack, OpenCV, FFmpeg, Streamlit, GitHub, \LaTeX & 0 & 0.0\% \\ \hline
+Public \& Peer Riding Corpus & Data (Free) & Curated Bangladeshi traffic videos \cite{msivlogs2024dhaka, akash2024bd}, peer rides, and \texttt{ODS\_New} detection set & 0 & 0.0\% \\ \hline
+\multicolumn{3}{|r|}{\textbf{Total Direct Out-of-Pocket Expenditure}} & \textbf{12,400} & \textbf{100.0\%} \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Cost-Efficiency Reflection}
+Spending a total of BDT 12,400 to deliver a fine-tuned 17-class Bangladeshi detector, a 172-ride annotated dataset, a $0.39\text{ M}$-parameter multimodal anticipation model, and two local visualization apps demonstrates strong capital efficiency. Notably, the BDT 6,400 Ausek camera sits right at the lower edge of the BDT 6,500--9,500 retail price band projected for our Phase 2 aftermarket pod in Chapter~\ref{chap:business_model}, confirming that budget local camera hardware can support real-world data capture without resorting to imported radar systems costing orders of magnitude more.
+
+\section{Project Scheduling}
+The thesis ran over two semesters. The first semester produced the literature review, the proposal, and an early prototype; the second semester rebuilt the pipeline after the engineering audit and produced every result reported in this book. Table~\ref{tab:schedule} lists the main milestones with their dates, taken from the project repository's commit history and experiment logs \cite{arnob2026thesisrepo}.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Project Milestones and Schedule}
+\label{tab:schedule}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Period} & \textbf{Phase} & \textbf{Main Activities and Deliverables} \\ \hline
+Semester 1 (to June 2026) & Literature review, proposal, and prototype & Review of accident-anticipation, two-wheeler, and Bangladeshi road-vision literature; first video collection; early prototype with hand-labelled clips and a COCO detector; repository created (25 May 2026). \\ \hline
+17--22 Nov 2026 & Audit and pipeline redesign & Engineering audit of the prototype; event-anchored labelling, per-video feature cache, whole-video tracking, ego-bike filter, camera-motion features, looming baseline; frame-accurate marking tool and guide; removal of 19 duplicate videos. \\ \hline
+18--19 Nov 2026 & Bangladeshi detector & Block-based \texttt{ODS\_New} split, \texttt{YOLO26m} fine-tuning and evaluation (test mAP@50 0.827), switch of the pipeline to the 10 road-user groups; Streamlit detector application. \\ \hline
+22 Nov -- 8 Dec 2026 & Event annotation and caching & Frame-accurate marking of 751 events across 192 videos; feature caching for all videos; manifest generation (6,784 windows, 5 video-level folds). \\ \hline
+9 Dec 2026 & Baselines and first training runs & Six baselines; first 5-fold runs of the full model; regularized configuration ($d_{\text{model}} = 64$, dropout 0.4) selected on validation. \\ \hline
+10 Dec 2026 & Main experiments & Ablations over 3 seeds; switch from 4 to 3 risk classes; validation threshold tuning for the model and all baselines; significance tests; evaluation report. \\ \hline
+11--12 Dec 2026 & Figures and demonstration & Pipeline and architecture figures; causal risk playback viewer fixes; demonstration clip of a held-out near miss. \\ \hline
+12--15 Dec 2026 & Thesis writing and submission & Final report chapters and submission (15 December 2026). \\ \hline
+\end{tabularx}
+\end{table}
+
+The schedule shows that the second-semester work was concentrated in about four weeks. This was possible because the expensive steps (detection, tracking, optical flow, and ViT embedding) run once per video and are cached, so every later change to the labels, the model, or the evaluation took minutes or hours rather than days.

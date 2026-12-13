@@ -1,0 +1,58 @@
+\documentclass[12pt,notitlepage,oneside]{report}
+
+\usepackage{austcseugthesis}
+
+% For index creation, comment this out if you do not want to create an
+% index
+%\makeindex[intoc]
+\usepackage{url}
+\begin{document}
+\mystartingmaterials
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%EDIT BELOW THIS LINE
+%\input{filename} will include all the contents of file in the main book.%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+				
+\input{introduction}
+\input{background_study}
+\input{methodology}
+\input{experiments_and_results}
+\input{project_management}
+\input{ethics}
+\input{businessModel}
+\input{cep_identification}
+\input{conclusion}
+
+
+
+
+
+%Main writing ends here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Bibliographies and appendices
+%Comment/uncomment as suits you
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\bibliographystyle{ieeetr} %% IEEE transaction style
+% \bibliographystyle{acm} %% ACM style
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%DONE
+%do not comment the next line.
+%DO NOT EDIT THE bibliography.tex file
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input{bibliography.tex}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%index and appendix sections
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Index, comment this out if you do not want to create an index
+%\printindex
+
+
+%%%%%%%%%%%%%%%%%%%%%%%
+% Sample appendix section
+%Comment out algorithm and/or code files if not needed
+%%%%%%%%%%%%%%%%%%%%%%%
+ \end{document}
