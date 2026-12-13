@@ -15,11 +15,11 @@
 \setlength{\intextsep}{10pt plus 2pt minus 2pt}
 
 \section{Introduction/Overview}
-This chapter presents the empirical evaluation of our multimodal helmet-POV accident risk anticipation framework on Bangladeshi motorcycle riding footage. All experiments follow a strict leakage-free validation protocol: every hyperparameter, model checkpoint, class decision threshold, and whole-video alarm threshold is selected exclusively on validation folds, while held-out test folds are used strictly for final reporting \cite{arnob2026thesisrepo}.
+This chapter presents the empirical evaluation of our multimodal helmet-POV accident risk anticipation framework on Bangladeshi motorcycle riding footage. All experiments follow a strict leakage-free validation protocol: every hyperparameter, model checkpoint, class decision threshold, and whole-video alarm threshold is selected exclusively on validation folds, while held-out test folds are used strictly for final reporting.
 
 We evaluate the system across six dimensions:
 \begin{enumerate}
-    \item \textbf{Bangladesh Road-User Detector Benchmarking:} Evaluating the 17-class \texttt{ODS\_New}-trained YOLO26m detector against COCO-pretrained YOLO26x and measuring 1080p video throughput.
+    \item \textbf{Bangladesh Road-User Detector Benchmarking:} Evaluating the 17-class BNVD-trained YOLO26m detector against COCO-pretrained YOLO26x and measuring 1080p video throughput.
     \item \textbf{Window-Level and Whole-Video Anticipation Comparison:} Comparing our full multimodal model against six non-learned and learned baselines across 5 video-level folds $\times$ 3 random seeds (15 runs per method).
     \item \textbf{Paired Statistical Significance Testing:} Assessing gains via 10,000-resample bootstrap 95\% confidence intervals and Holm-corrected two-sided Wilcoxon signed-rank tests.
     \item \textbf{Ablation and Class-Granularity Analysis:} Isolating which input modalities carry predictive signal and quantifying the transition from the archived 4-class setup to the final 3-class formulation.
@@ -62,7 +62,7 @@ We evaluate performance at two complementary levels:
 \end{enumerate}
 
 \section{Bangladesh Road-User Detector Evaluation}
-Before evaluating temporal risk anticipation, we benchmarked our fine-tuned 17-class Bangladeshi detector (\texttt{YOLO26m} trained on \texttt{ODS\_New} with 50-frame block-level splits, evaluated via \path{tools/detector/evaluate_detector.py} at confidence $0.25$) against the COCO-pretrained \texttt{YOLO26x} baseline on the held-out \texttt{ODS\_New} test split.
+Before evaluating temporal risk anticipation, we benchmarked our fine-tuned 17-class Bangladeshi detector (\texttt{YOLO26m} trained on BNVD with 50-frame block-level splits, evaluated via \path{tools/detector/evaluate_detector.py} at confidence $0.25$) against the COCO-pretrained \texttt{YOLO26x} baseline on the held-out BNVD \cite{saha2024bnvd} test split.
 
 The test split contains 1,750 images and 8,410 boxes; training ran for 96 epochs (early-stopped) and the best checkpoint was chosen on the validation split, so test figures are unbiased. Over all 17 classes the fine-tuned \texttt{YOLO26m} reaches a test \textbf{mAP@50 of 0.827} and \textbf{mAP@50--95 of 0.625} (precision 0.810, recall 0.761). At the pipeline's operating confidence of $0.25$, 86.2\% of all test objects receive a box of some class, which is what the downstream interaction graph depends on.
 
@@ -71,7 +71,7 @@ Table~\ref{tab:detector_groups} reports accuracy for the 10 risk-pipeline groups
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Fine-Tuned \texttt{YOLO26m} Test Accuracy on the 10 Risk-Pipeline Groups (\texttt{ODS\_New} Test Split, Recall at Confidence 0.25)}
+\caption{Fine-Tuned \texttt{YOLO26m} Test Accuracy on the 10 Risk-Pipeline Groups (BNVD Test Split, Recall at Confidence 0.25)}
 \label{tab:detector_groups}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{2.0cm}|}
@@ -96,7 +96,7 @@ Table~\ref{tab:detector_coco} compares the fine-tuned detector with the COCO-pre
 \begin{table}[!htbp]
 \centering
 \small
-\caption{COCO-Pretrained \texttt{YOLO26x} vs.\ Fine-Tuned \texttt{YOLO26m} on the \texttt{ODS\_New} Test Split}
+\caption{COCO-Pretrained \texttt{YOLO26x} vs.\ Fine-Tuned \texttt{YOLO26m} on the BNVD Test Split}
 \label{tab:detector_coco}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{2.3cm}|>{\centering\arraybackslash}p{1.7cm}|>{\centering\arraybackslash}p{1.7cm}|}
@@ -136,6 +136,8 @@ Medium objects & --- & 3,726 & --- & 80.6\% \\ \hline
 Large objects ($> 96^2$ px) & --- & 4,143 & --- & 88.8\% \\ \hline
 \end{tabularx}
 \end{table}
+
+For reference, the BNVD authors report a test mAP@50 of 0.848 (mAP@50--95 0.643) for YOLOv8 \cite{saha2024bnvd}. Our 0.827 is not directly comparable: their split is random, while ours keeps blocks of 50 consecutive frames together, which prevents near-duplicate frames from appearing in both training and test sets and therefore gives a stricter, lower estimate.
 
 Detector inference takes 8.2\,ms per $640$\,px image plus 0.5\,ms of pre- and post-processing (batch 16, RTX 3060).
 
@@ -333,7 +335,7 @@ Tuned on validation & \textbf{0.453 $\pm$ 0.023} & \textbf{0.393 $\pm$ 0.062} & 
 
 For the auxiliary regression head, continuous Time-to-Event error across \textit{Caution} and \textit{Danger} windows ($0\text{--}4.5\text{ s}$) averages \textbf{$1.30 \pm 0.12\text{ s}$} for the Full model (\textbf{$1.12\text{ s}$} for Graph only and \textbf{$1.13\text{ s}$} for No scene), providing a coarse secondary estimate alongside ordinal classification.
 
-Computationally, the fusion network contains \textbf{$0.39\text{ M}$ trainable parameters}. On a single NVIDIA RTX 3060 GPU, forward inference takes \textbf{$4.6\text{ ms}$ per single window} ($0.18\text{ ms}$ per window in batches of 32), excluding upstream cached feature extraction (\texttt{YOLO26m} at 15 FPS, ByteTrack, optical flow, and ViT-B/16). All experiment tables and figures can be regenerated deterministically from our repository scripts (\path{tools/run_experiments.py}, \path{tools/tune_thresholds.py}, \path{tools/run_baselines.py}, \path{tools/significance.py}, and \path{tools/report_figures.py}) \cite{arnob2026thesisrepo}.
+Computationally, the fusion network contains \textbf{$0.39\text{ M}$ trainable parameters}. On a single NVIDIA RTX 3060 GPU, forward inference takes \textbf{$4.6\text{ ms}$ per single window} ($0.18\text{ ms}$ per window in batches of 32), excluding upstream cached feature extraction (\texttt{YOLO26m} at 15 FPS, ByteTrack, optical flow, and ViT-B/16). All experiment tables and figures can be regenerated deterministically from our repository scripts (\path{tools/run_experiments.py}, \path{tools/tune_thresholds.py}, \path{tools/run_baselines.py}, \path{tools/significance.py}, and \path{tools/report_figures.py}).
 
 \section{Sustainability, Ethics, and Threats to Validity}
 
