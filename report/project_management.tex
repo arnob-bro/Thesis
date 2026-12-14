@@ -99,7 +99,7 @@ Public \& Peer Riding Corpus & Data (Free) & Curated Bangladeshi traffic videos 
 Spending a total of BDT 6,400 to deliver a fine-tuned 17-class Bangladeshi detector, a 172-ride annotated dataset, a $0.39\text{ M}$-parameter multimodal anticipation model, and two local visualization apps demonstrates strong capital efficiency. Notably, the BDT 6,400 Ausek camera sits right at the lower edge of the BDT 6,500--9,500 retail price band projected for our Phase 2 aftermarket pod in Chapter~\ref{chap:business_model}, confirming that budget local camera hardware can support real-world data capture without resorting to imported radar systems costing orders of magnitude more.
 
 \section{Project Scheduling}
-The thesis ran over two semesters. The first semester produced the literature review, the proposal, and an early prototype; the second semester rebuilt the pipeline after the engineering audit and produced every result reported in this book. Table~\ref{tab:schedule} lists the main milestones with their dates, taken from the project repository's commit history and experiment logs.
+The thesis ran over two semesters. In the first semester (CSE~4100), the team met the supervisor weekly from January to June 2026 and produced the literature review, a first end-to-end prototype, and the first-semester report. The second semester (CSE~4250) rebuilt the pipeline after an engineering audit of that prototype and produced every result reported in this book. Table~\ref{tab:schedule} lists the main milestones with their dates, taken from the first-semester logbook and from the project repository's commit history and experiment logs.
 
 \begin{table}[!htbp]
 \centering
@@ -111,15 +111,19 @@ The thesis ran over two semesters. The first semester produced the literature re
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Period} & \textbf{Phase} & \textbf{Main Activities and Deliverables} \\ \hline
-Semester 1 (to June 2026) & Literature review, proposal, and prototype & Review of accident-anticipation, two-wheeler, and Bangladeshi road-vision literature; first video collection; early prototype with hand-labelled clips and a COCO detector; repository created (25 May 2026). \\ \hline
-17--22 Nov 2026 & Audit and pipeline redesign & Engineering audit of the prototype; event-anchored labelling, per-video feature cache, whole-video tracking, ego-bike filter, camera-motion features, looming baseline; frame-accurate marking tool and guide; removal of 19 duplicate videos. \\ \hline
-18--19 Nov 2026 & Bangladeshi detector & Block-based BNVD split, \texttt{YOLO26m} fine-tuning and evaluation (test mAP@50 0.827), switch of the pipeline to the 10 road-user groups; Streamlit detector application. \\ \hline
-22 Nov -- 8 Dec 2026 & Event annotation and caching & Frame-accurate marking of 751 events across 192 videos; feature caching for all videos; manifest generation (6,784 windows, 5 video-level folds). \\ \hline
-9 Dec 2026 & Baselines and first training runs & Six baselines; first 5-fold runs of the full model; regularized configuration ($d_{\text{model}} = 64$, dropout 0.4) selected on validation. \\ \hline
-10 Dec 2026 & Main experiments & Ablations over 3 seeds; switch from 4 to 3 risk classes; validation threshold tuning for the model and all baselines; significance tests; evaluation report. \\ \hline
-11--12 Dec 2026 & Figures and demonstration & Pipeline and architecture figures; causal risk playback viewer fixes; demonstration clip of a held-out near miss. \\ \hline
-12--15 Dec 2026 & Thesis writing and submission & Final report chapters and submission (15 December 2026). \\ \hline
+\multicolumn{3}{|l|}{\textbf{Semester 1 (CSE 4100): weekly supervisor meetings, 9 January -- 5 June 2026}} \\ \hline
+9--23 Jan 2026 & Problem definition and literature review & Road-safety situation in Bangladesh and limits of existing ADAS; review of CNN, RNN, and GNN accident-anticipation models and their gaps; research objective and thesis title finalized. \\ \hline
+30 Jan -- 13 Feb 2026 & Data collection and perception & Bangladeshi riding videos collected from YouTube; frames extracted at 5~FPS and cut into 12-frame sequences; YOLOv8 detection and ByteTrack tracking implemented. \\ \hline
+20 Feb -- 27 Mar 2026 & Prototype architecture & $K$-nearest-neighbour interaction graphs; frozen ViT scene encoder; GAT interaction encoder; Temporal Transformer; ego-state encoder for speed and RPM telemetry; cross-attention fusion. \\ \hline
+3--10 Apr 2026 & Prediction heads and loss & Risk-level classification head and time-to-collision regression head; multi-task loss (cross-entropy and Smooth L1). \\ \hline
+21--25 May 2026 & First training and evaluation & Data split by video; training with early stopping; test-set evaluation and per-class analysis of the prototype; project repository created (25 May 2026). \\ \hline
+26 May -- 5 Jun 2026 & First-semester report & Report drafted, presentation prepared, and the final first-semester report submitted (5 June 2026). \\ \hline
+\multicolumn{3}{|l|}{\textbf{Semester 2 (CSE 4250): August -- December 2026}} \\ \hline
+Aug -- Oct 2026 & Prototype review and planning & Analysis of the first-semester prototype and its results to find its weaknesses; planning of the second-semester redesign, data collection, and labelling approach. \\ \hline
+Nov 2026 & Pipeline redesign & Engineering audit findings turned into a redesigned pipeline: event-anchored labelling, per-video feature cache, whole-video tracking, ego-bike filter, camera-motion features, and looming baseline; frame-accurate marking tool and guide; removal of 19 duplicate videos. \\ \hline
+Nov 2026 & Bangladeshi detector & Block-based BNVD split, \texttt{YOLO26m} fine-tuning and evaluation (test mAP@50 0.827), switch of the pipeline to the 10 road-user groups; Streamlit detector application. \\ \hline
+Nov -- Dec 2026 & Event annotation and caching & Frame-accurate marking of 751 events across 192 videos; feature caching for all videos; manifest generation (6,784 windows, 5 video-level folds). \\ \hline
+Dec 2026 & Training and experiments & Six baselines; 5-fold training of the full model and selection of the regularized configuration on validation; ablations over 3 seeds; switch from 4 to 3 risk classes; validation threshold tuning; significance tests. \\ \hline
+Dec 2026 & Figures, writing, and submission & Pipeline and architecture figures; demonstration clip of a held-out near miss; final report and submission (15 December 2026). \\ \hline
 \end{tabularx}
 \end{table}
-
-The schedule shows that the second-semester work was concentrated in about four weeks. This was possible because the expensive steps (detection, tracking, optical flow, and ViT embedding) run once per video and are cached, so every later change to the labels, the model, or the evaluation took minutes or hours rather than days.
