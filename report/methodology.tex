@@ -42,7 +42,7 @@ For collision-risk modeling, the 17 fine-grained BNVD labels are mapped into \te
 \caption{Mapping of 17 BNVD Bangladeshi Road-User Classes to 10 Risk-Pipeline Groups}
 \label{tab:ods_class_mapping}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Pipeline Group} & \textbf{Mapped BNVD Classes} & \textbf{Risk-Modeling Role} \\ \hline
 \texttt{car} & Car, MPV & Standard four-wheel passenger vehicle \\ \hline
@@ -143,7 +143,7 @@ Figure~\ref{fig:preprocessing_flowchart} illustrates the end-to-end preprocessin
 
 \begin{figure}[tbp]
     \centering
-    \includegraphics[width=0.95\textwidth, height=0.76\textheight, keepaspectratio]{preprocessing_flowchart}
+    \includegraphics[width=0.95\textwidth, height=0.76\textheight, keepaspectratio]{preprocessing_flowchart.png}
     \vspace{-4pt}
     \caption{End-to-end data preprocessing and causal sequence generation flowchart from helmet-POV video collection and event marking (\protect\path{collision_events.json}) through decoupled feature caching and 5-fold causal manifest generation (\protect\path{sequences.csv}).}
     \label{fig:preprocessing_flowchart}
