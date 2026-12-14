@@ -224,7 +224,7 @@ Three key findings emerge from the dense video evaluation:
 \end{enumerate}
 
 \subsection{Qualitative Example}
-Figure~\ref{fig:a22_example} shows the causal playback viewer (\path{tools/play_risk.py}) on test video A-22 (fold 3), which the model never saw during training or threshold selection. Another motorcycle rides close ahead and to the left of the rider, and the annotator marked a near miss at $33.85\text{ s}$. The model's alarm rises about $1.6\text{ s}$ before the marked moment, and $0.5\text{ s}$ before it the prediction is \textit{Danger} with probability $0.76$. Its time-to-event estimate ($2.1\text{ s}$) is too late here, consistent with the coarse TTE error reported in Section~\ref{sec:tuning_tte_cost}. The timeline strip at the bottom also shows the main weakness: many short alarms during the rest of this dense ride, which is what the false-alarm rate measures.
+Figure~\ref{fig:a22_example} shows the causal playback viewer (\path{tools/play_risk.py}) on test video A-22 (fold 3), which the model never saw during training or threshold selection. Another motorcycle rides close ahead and to the left of the rider, and a near miss is marked at $33.85\text{ s}$. The model's alarm rises about $1.6\text{ s}$ before the marked moment, and $0.5\text{ s}$ before it the prediction is \textit{Danger} with probability $0.76$. Its time-to-event estimate ($2.1\text{ s}$) is too late here, consistent with the coarse TTE error reported in Section~\ref{sec:tuning_tte_cost}. The timeline strip at the bottom also shows the main weakness: many short alarms during the rest of this dense ride, which is what the false-alarm rate measures.
 
 \begin{figure}[!htbp]
     \centering
@@ -345,7 +345,7 @@ Motorcyclists represent one of the most vulnerable road-user groups in Banglades
 \subsection{Limitations and Threats to Validity}
 To ensure transparent scientific interpretation, eight limitations bound our current findings:
 \begin{enumerate}
-    \item \textbf{Single-Annotator Ground Truth:} All 751 event timestamps were marked by a single annotator; formal inter-annotator agreement on the 20-video overlap set has not yet been measured, and boundary noise near $1.5\text{ s}$ directly bounds \textit{Caution}-vs.-\textit{Danger} F1.
+    \item \textbf{Unmeasured Annotator Agreement:} The 751 event timestamps were marked by the three team members and merged into one annotation file, but formal inter-annotator agreement on the 20-video overlap set has not yet been measured, and boundary noise near $1.5\text{ s}$ directly bounds \textit{Caution}-vs.-\textit{Danger} F1.
     \item \textbf{Event-Type Skew:} Because $84\%$ of marked events are near-misses and only 18 are physical collisions, reported metrics primarily reflect near-miss anticipation rather than stratified performance across event types, weather, or night riding.
     \item \textbf{Dataset Scale and Practical Alarm Budget:} Across 172 videos (421 scoreable events), fold-to-fold variance ($\pm 0.07$ event recall) remains noticeable, and $5.48\text{ false alarms/min}$ (roughly one onset every 11 seconds) is too frequent for an unthrottled audio rider alert without further false-alarm suppression.
     \item \textbf{Correlated Cross-Validation Cells:} Because the 15 runs share 5 test folds, Wilcoxon $p$-values treat cells as independent and are slightly optimistic; however, every statistically significant finding also holds under 10,000-resample bootstrap 95\% confidence intervals and wins at least 4 of the 5 folds.

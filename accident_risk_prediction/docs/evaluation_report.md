@@ -480,8 +480,8 @@ All four-class runs, baselines and significance tests are kept in
 
 ## 8. Limitations and threats to validity
 
-- **Single annotator, no agreement measure.** All event times were marked by
-  hand by one person. Label noise near the 1.5 s boundary directly limits
+- **No agreement measure.** Event times were marked by hand by the three
+  team members and merged into one file. Label noise near the 1.5 s boundary directly limits
   danger-vs-caution accuracy. Inter-annotator agreement (median time
   difference, share of events found by both) has not been measured yet.
 - **Event mix.** 84 % of events are near misses and only 18 are actual
