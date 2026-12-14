@@ -111,8 +111,6 @@
 <text x="156" y="1631" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">6 s</text>
 <line x1="252.0" y1="1605" x2="252.0" y2="1613" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="252.0" y="1631" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">4.5</text>
-<line x1="348" y1="1605" x2="348" y2="1613" stroke="#3a3f45" stroke-width="1.5"/>
-<text x="348" y="1631" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">3</text>
 <line x1="444.0" y1="1605" x2="444.0" y2="1613" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="444.0" y="1631" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">1.5</text>
 <line x1="540" y1="1605" x2="540" y2="1613" stroke="#3a3f45" stroke-width="1.5"/>

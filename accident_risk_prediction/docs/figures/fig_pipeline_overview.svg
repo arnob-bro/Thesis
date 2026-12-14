@@ -76,8 +76,6 @@
 <text x="560" y="766" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">6 s</text>
 <line x1="624.5" y1="740" x2="624.5" y2="748" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="624.5" y="766" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">4.5</text>
-<line x1="689" y1="740" x2="689" y2="748" stroke="#3a3f45" stroke-width="1.5"/>
-<text x="689" y="766" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">3</text>
 <line x1="753.5" y1="740" x2="753.5" y2="748" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="753.5" y="766" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#5b6470">1.5</text>
 <line x1="818" y1="740" x2="818" y2="748" stroke="#3a3f45" stroke-width="1.5"/>

@@ -85,23 +85,21 @@
 <polyline points="705,925 705,847" fill="none" stroke="#3a3f45" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
 <text x="695" y="916" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="end" fill="#5b6470" font-style="italic">labels + TTE</text>
 <text x="35" y="1042" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="#1a1a1a">Label = time-to-event (TTE) at the window's last frame</text>
-<rect x="50.0" y="164" width="91.2" height="38" fill="#e5e7eb" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="50.0" y="1128" width="91.2" height="38" fill="#e5e7eb" stroke="#ffffff" stroke-width="1.5"/>
 <text x="95.60000000000002" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a">safe</text>
-<rect x="141.2" y="164" width="91.2" height="38" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="141.2" y="1128" width="91.2" height="38" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
 <text x="186.80000000000004" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">skip</text>
-<rect x="232.4" y="164" width="182.4" height="38" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="232.4" y="1128" width="182.4" height="38" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
 <text x="323.6" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a">caution</text>
-<rect x="414.8" y="164" width="91.2" height="38" fill="#c0262d" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="414.8" y="1128" width="91.2" height="38" fill="#c0262d" stroke="#ffffff" stroke-width="1.5"/>
 <text x="460.4" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#ffffff">danger</text>
-<rect x="506.0" y="164" width="304.0" height="38" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="506.0" y="1128" width="304.0" height="38" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
 <text x="658.0" y="1153" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1a1a1a" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">skip 5 s (near miss 1 s)</text>
-<rect x="50.0" y="164" width="760.0" height="38" fill="none" stroke="#9aa1aa" stroke-width="1"/>
+<rect x="50.0" y="1128" width="760.0" height="38" fill="none" stroke="#9aa1aa" stroke-width="1"/>
 <line x1="141.2" y1="1166" x2="141.2" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="141.20000000000005" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">6 s</text>
 <line x1="232.4" y1="1166" x2="232.4" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="232.40000000000003" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">4.5</text>
-<line x1="323.6" y1="1166" x2="323.6" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
-<text x="323.6" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">3</text>
 <line x1="414.8" y1="1166" x2="414.8" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
 <text x="414.8" y="1192" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="middle" fill="#5b6470">1.5</text>
 <line x1="506.0" y1="1166" x2="506.0" y2="1174" stroke="#3a3f45" stroke-width="1.5"/>
